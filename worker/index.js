@@ -1,6 +1,6 @@
 // ESP32-ის გაზომვა:  POST /api/reading  {"code":"7K29QM","secret":"<მინ. 16 სიმბოლო>","moisture":42}
 // კოდსა და secret-ს ESP32 თვითონ ქმნის და ინახავს. პირველი გაზომვა მოწყობილობას არეგისტრირებს.
-import { KINDS, isNight, linesFor, pick } from '../docs/lines.js';
+import { KINDS, GROUP, isNight, linesFor, pick } from '../docs/lines.js';
 import { newKeys, send } from './push.js';
 
 const SITE = 'https://vanchacho.github.io';
@@ -52,7 +52,7 @@ async function check(db, code) {
   // ველს ვიკავებთ, რომ პარალელურმა შემოწმებამ იგივე ორჯერ არ გაგზავნოს
   const [mood, col] = what, val = col === 'thanks' ? 0 : Date.now();
   if (!(await db.prepare(`UPDATE devices SET ${col} = ? WHERE code = ? AND ${col} = ?`).bind(val, code, d[col]).run()).meta.changes) return;
-  const k = await keys(db), text = JSON.stringify({ title: d.name || KINDS[d.kind].name, body: pick(linesFor(mood, d.kind)) });
+  const k = await keys(db), text = JSON.stringify({ title: d.name || KINDS[d.kind].name, body: pick(linesFor(mood, d.kind, d.name === GROUP)) });
   await Promise.all(results.map(async s => {
     try {
       const r = await send(s, text, k, SITE + '/yvavili/');
@@ -116,7 +116,7 @@ export default {
   // ყოველ 5 წუთში: დილით გადადებული შეტყობინებები, ყოველდღიური შეხსენება და გაჩუმებული მოწყობილობები
   async scheduled(_, env) {
     const now = Date.now(), db = env.DB;
-    const { results } = await db.prepare(`SELECT DISTINCT d.* FROM devices d JOIN subs s ON s.code = d.code WHERE d.thanks > 0 OR (d.demo = 0 AND d.off_push = 0 AND d.seen < ?) OR (d.dry_push < ? AND d.moisture < 30) ORDER BY RANDOM() LIMIT 500`).bind(now - OFFLINE, now - DAY).all();
+    const { results } = await db.prepare(`SELECT DISTINCT d.* FROM devices d JOIN subs s ON s.code = d.code WHERE d.thanks > 0 OR (d.demo = 0 AND d.off_push = 0 AND d.seen < ?) OR (d.dry_push < ? AND d.moisture < 40) ORDER BY RANDOM() LIMIT 500`).bind(now - OFFLINE, now - DAY).all();
     for (const d of results.filter(due).slice(0, 8)) await check(db, d.code);
     await db.prepare('UPDATE devices SET thanks = 0 WHERE thanks > 0 AND thanks < ?').bind(now - HOUR).run();
     await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();

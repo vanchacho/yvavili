@@ -66,7 +66,7 @@ ol{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:16px}
 ol li{counter-increment:n;position:relative;padding-left:46px;min-height:32px;padding-top:3px}
 ol li:before{content:counter(n);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--on);font-weight:700;display:grid;place-items:center}
 ol svg{vertical-align:-5px;stroke:var(--accent)}
-.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;margin:0;padding:0}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0;min-width:0}
 .kinds label{position:relative;display:block;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
 .kinds input{position:absolute;opacity:0;inset:0}
 .kinds label:has(:checked){box-shadow:inset 0 0 0 3px var(--accent)}
@@ -92,7 +92,7 @@ dialog form{display:grid;gap:18px;padding:22px 22px calc(22px + env(safe-area-in
 .needle{stroke:#fff;stroke-opacity:.6;stroke-width:3;stroke-linecap:round}
 .soil{fill:color-mix(in oklab,#4a2f22,#b48c64 calc(var(--droop)*80%))}
 .pot1{fill:var(--p1)}.pot2{fill:var(--p2)}
-.k-leafy{--p1:#e07a4b;--p2:#c9623a}.k-flower{--p1:#5b8fd6;--p2:#4274ba}.k-cactus{--p1:#f0b73f;--p2:#d99a22}
+.k-leafy{--p1:#e07a4b;--p2:#c9623a}.k-flower{--p1:#5b8fd6;--p2:#4274ba}.k-cactus{--p1:#f0b73f;--p2:#d99a22}.k-snake,.k-rose{--p1:#f3ece0;--p2:#d9cfbf}.k-aloe{--p1:#e9785f;--p2:#cf5f47}.k-orchid{--p1:#a88be8;--p2:#8d6fd2}.k-tulip{--p1:#45b58b;--p2:#329a73}
 .ink{fill:#2c211f}.pen{fill:none;stroke:#2c211f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 .cheek{fill:#fff;opacity:.28}
 .face>g{display:none}
@@ -178,3 +178,47 @@ body[data-dry][data-time=night]{--wall:#262b3b;--floor:#1b1e29;--card:#2a2e3c;--
 .drift{animation:drift 9s ease-in-out infinite alternate}.drift.back{animation-direction:alternate-reverse}
 @keyframes halo{to{transform:scale(1.45);opacity:0}}@keyframes wave{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
 body[data-time=night] #map:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:#16245c;opacity:.42}
+
+/* მზეები და საჩუქრები */
+header{gap:7px}header .coins,.bar2 .coins{padding:0 12px 0 8px;gap:4px}.pills{display:flex;gap:7px}
+#tip{position:absolute;z-index:7;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);padding:11px 18px;border-radius:18px;background:#23343a;color:#fff;font-size:15px;font-weight:650;text-align:center;animation:pop .3s}
+#why b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.s-sakura{--l1:#f06d9c;--l2:#ffa8c5}.s-golden{--l1:#e3a21b;--l2:#ffd257}.s-galaxy{--l1:#5a45ea;--l2:#c552ea}
+.plant[class*=" s-"] .g1{fill:var(--l1)}.plant[class*=" s-"] .g2{fill:var(--l2)}
+.present{position:absolute;width:44px;height:48px;z-index:2;pointer-events:none;animation:bob 1.6s ease-in-out infinite alternate}
+#gift{max-width:340px;margin:auto;border-radius:30px;overflow:hidden}
+.gift{display:grid;gap:16px;padding:26px 22px 22px;text-align:center;justify-items:center}
+#box{border:0;padding:0;background:none;width:190px;height:206px;animation:shakeBox 1.5s ease-in-out infinite}#box svg{width:100%;height:100%}
+#box.open{animation:boom .45s ease-in forwards}
+#prize{position:relative;width:230px;height:230px;display:grid;place-items:center;overflow:hidden;border-radius:26px;background:#fff3cf}
+#prize canvas{position:relative;width:216px;height:216px;animation:pop .55s cubic-bezier(.2,1.7,.5,1)}
+.rays{position:absolute;inset:-60%;background:repeating-conic-gradient(#ffd766 0 12deg,#ffeeb4 12deg 24deg);animation:turn 24s linear infinite}
+#prize.t3{background:#ffe0ee}.t3 .rays{background:repeating-conic-gradient(#ffb3d0 0 12deg,#ffe1ec 12deg 24deg)}#prize.t4 .rays{background:repeating-conic-gradient(#9be3ff 0 12deg,#e2f7ff 12deg 24deg)}#prize.t6 .rays{background:repeating-conic-gradient(#4c35c9 0 12deg,#7a4be0 12deg 24deg)}
+.gift .two{width:100%}.good .soft{font-size:13px}.good .q{display:grid;place-items:center;aspect-ratio:1}.good .q svg{width:62%}
+@keyframes bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes shakeBox{0%,55%,100%{transform:none}62%,78%{transform:rotate(-6deg) scale(1.03)}70%,86%{transform:rotate(6deg) scale(1.03)}}@keyframes boom{40%{transform:scale(1.15,.85)}to{transform:scale(1.7);opacity:0}}
+
+/* რამდენიმე მცენარე */
+.kinds span{display:block;padding:0 1px 9px;font-size:11.5px;font-weight:650;line-height:1.2;text-align:center;letter-spacing:-.02em}
+.count{display:flex;align-items:center;justify-content:center;gap:26px}.count b{min-width:44px;text-align:center;font-size:44px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.count .icon{width:56px;height:56px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);font-size:30px;font-weight:700;line-height:1}.count .icon:disabled{opacity:.4}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.slot{aspect-ratio:.8;padding:0;border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;overflow:hidden}.slot svg{width:100%}.slot b{font-size:22px;color:var(--soft)}
+.slot[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips:empty{display:none}.chip{min-height:44px;padding:6px 15px;border:0;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;font-weight:650}.chip[aria-pressed=true]{background:var(--accent);color:var(--on);box-shadow:none}
+.two:has(>[hidden]){grid-template-columns:1fr}
+/* რუკის ბინადრები */
+.bug{position:absolute;z-index:2;pointer-events:none;width:0;height:0}.bug svg{position:absolute;overflow:visible;left:0;top:0}.bug:not(.on){visibility:hidden}.bug:not(.on) *{animation-play-state:paused!important}.bug.lit{z-index:6}
+.go{position:absolute;animation:var(--k) var(--s) linear infinite;animation-delay:var(--o)}
+.flap{animation:flap .22s ease-in-out infinite alternate}.buzz{animation:flap .07s linear infinite alternate}
+.hop{animation:hop .62s cubic-bezier(.3,0,.7,1) infinite alternate}.inch{animation:inch .7s ease-in-out infinite alternate;transform-origin:0 0}.step{animation:step .3s ease-in-out infinite alternate}.wing{animation:wing .32s ease-in-out infinite alternate}
+.glow{width:12px;height:12px;border-radius:50%;background:#fff6a8;box-shadow:0 0 14px 7px #ffe45c99;animation:twinkle 1.1s ease-in-out infinite alternate}
+@keyframes roam1{0%,100%{transform:translate(0,0) rotate(14deg)}18%{transform:translate(46px,-38px) rotate(34deg)}36%{transform:translate(92px,-6px) rotate(70deg)}52%{transform:translate(64px,40px) rotate(-20deg)}70%{transform:translate(-14px,52px) rotate(-52deg)}86%{transform:translate(-44px,16px) rotate(-8deg)}}
+@keyframes roam2{0%,100%{transform:translate(0,0) rotate(-18deg)}16%{transform:translate(-52px,-30px) rotate(-40deg)}33%{transform:translate(-84px,18px) rotate(-12deg)}50%{transform:translate(-30px,62px) rotate(26deg)}68%{transform:translate(38px,44px) rotate(48deg)}84%{transform:translate(48px,-14px) rotate(4deg)}}
+@keyframes bee{0%,100%{transform:translate(0,0) scaleX(1)}20%{transform:translate(48px,-26px) scaleX(1)}35%{transform:translate(70px,8px) scaleX(1)}42%{transform:translate(70px,12px) scaleX(1)}43%{transform:translate(70px,12px) scaleX(-1)}65%{transform:translate(18px,38px) scaleX(-1)}85%{transform:translate(-26px,14px) scaleX(-1)}93%{transform:translate(-28px,8px) scaleX(-1)}94%{transform:translate(-28px,8px) scaleX(1)}}
+@keyframes dash{0%,14%{transform:translate(0,0)}18%,34%{transform:translate(64px,-28px)}38%,56%{transform:translate(20px,44px)}60%,78%{transform:translate(-48px,10px)}82%,96%{transform:translate(-14px,-40px)}100%{transform:translate(0,0)}}
+@keyframes walk{0%{transform:translateX(-34px) scaleX(1)}46%{transform:translateX(34px) scaleX(1)}50%{transform:translateX(34px) scaleX(-1)}96%{transform:translateX(-34px) scaleX(-1)}100%{transform:translateX(-34px) scaleX(1)}}
+@keyframes cross{0%{transform:translate(-120px,30px)}45%,100%{transform:translate(1100px,-90px)}}
+@keyframes hop{from{transform:translateY(0) scale(1.05,.94)}to{transform:translateY(-13px) scale(.97,1.05)}}@keyframes inch{from{transform:scaleX(1)}to{transform:scaleX(.8)}}@keyframes step{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-1px)}}@keyframes wing{from{transform:scaleY(1)}to{transform:scaleY(-.6)}}
+/* დრო კითხვაზე */
+.time{display:flex;align-items:center;gap:10px}.time .bar{flex:1;height:10px}.time .bar i{width:100%;background:#f5a623;transform-origin:0 0;transition:none}.time b{min-width:24px;text-align:right;font-size:18px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.time.hurry .bar i{background:#df4f33}.time.hurry b{color:#c43d22}
+body[data-time=night] .time.hurry b{color:#ff9d86}

@@ -58,8 +58,43 @@ let seed = 1; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const gap = (x, base, h, H) => { let m = 1e9; for (let y = base - h - 26; y <= base + 34; y += 12) m = min(m, abs(x - roadX((H - FOOT - y) / STEP))); return m; };
 const defs = `<defs>${Object.entries(P).map(([k, v]) => `<g id="mp-${k}">${v[2]}</g>`).join('')}</defs>`;
 
+/* ბინადრები: ცალკე პატარა ელემენტებია და მოძრაობს მხოლოდ ის, რაც ეკრანზე ჩანს */
+const pic = (w, h, body, cls = '') => `<svg width="${w}" height="${h}" viewBox="${-w / 2} ${-h / 2} ${w} ${h}" style="left:${-w / 2}px;top:${-h / 2}px" class="${cls}">${body}</svg>`;
+const butterfly = (a, b) => pic(34, 30, `<g class="flap"><path d="M0-2C-4-16-18-15-16-5-15 1-6 2 0 0-8 2-13 6-10 11-6 15-1 8 0 2ZM0-2C4-16 18-15 16-5 15 1 6 2 0 0 8 2 13 6 10 11 6 15 1 8 0 2Z" fill="${a}"/><circle cx="-10" cy="-6" r="3" fill="${b}"/><circle cx="10" cy="-6" r="3" fill="${b}"/></g><path d="M0-7V8" stroke="#3b2a2a" stroke-width="3" stroke-linecap="round"/><path d="M0-7q-1-5-5-6M0-7q1-5 5-6" fill="none" stroke="#3b2a2a" stroke-width="1.3"/>`);
+const FLY = {
+  b1: butterfly('#ff8a3d', '#fff2c9'), b2: butterfly('#4f8df5', '#d6ecff'), b3: butterfly('#ef5fa7', '#ffe1f0'), b4: butterfly('#ffffff', '#ffd04d'), b5: butterfly('#8d62e8', '#ffd76b'),
+  bee: pic(32, 28, '<g class="buzz" style="transform-origin:0 -6px"><ellipse cx="-4" cy="-9" rx="5" ry="7.5" fill="#fff" opacity=".85" transform="rotate(-18 -4 -9)"/><ellipse cx="4" cy="-9" rx="5" ry="7.5" fill="#fff" opacity=".85" transform="rotate(18 4 -9)"/></g><ellipse rx="11.5" ry="8" fill="#ffc928"/><path d="M-4-7.300V7.300M2-7.800V7.800" stroke="#3a2a1e" stroke-width="3.6"/><circle cx="8" cy="-1.500" r="1.7" fill="#3a2a1e"/><path d="M-11 0l-4-1.500 4 3Z" fill="#3a2a1e"/>'),
+  dragon: pic(44, 36, '<g class="buzz"><ellipse cx="-11" cy="-5" rx="11" ry="3.6" fill="#d9f6ff" transform="rotate(14 -11 -5)"/><ellipse cx="11" cy="-5" rx="11" ry="3.6" fill="#d9f6ff" transform="rotate(-14 11 -5)"/><ellipse cx="-10" cy="1" rx="10" ry="3.2" fill="#bdeaf9" transform="rotate(-10 -10 1)"/><ellipse cx="10" cy="1" rx="10" ry="3.2" fill="#bdeaf9" transform="rotate(10 10 1)"/></g><path d="M0-7V17" stroke="#167c9c" stroke-width="3.6" stroke-linecap="round"/><circle cy="-9" r="4.5" fill="#1f9cc2"/>'),
+};
+const WALK = { // ყველა მარჯვნივ იყურება
+  ladybug: pic(28, 22, '<g class="step"><path d="M-7 7v3M0 7v3M6 7v3" stroke="#2b2020" stroke-width="2.4" stroke-linecap="round"/><circle cx="9" cy="2" r="5" fill="#2b2020"/><circle cx="10.500" cy=".5" r="1.4" fill="#fff"/><path d="M-12 8A11 11 0 0 1 10 8Z" fill="#e8372f"/><circle cx="-6" cy="3" r="2" fill="#2b2020"/><circle cx="1" cy="1" r="2" fill="#2b2020"/><circle cx="4" cy="6" r="1.6" fill="#2b2020"/></g>'),
+  snail: pic(40, 30, '<g class="inch"><path d="M-17 13Q-10 7 4 8Q9 8 10 0Q11-5 15-4T18 2Q18 13 8 13Z" fill="#f2c48d"/><path d="M13-4l-1-7M16-4l3-6" stroke="#f2c48d" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="-11" r="1.8" fill="#3b2a2a"/><circle cx="19" cy="-10" r="1.8" fill="#3b2a2a"/></g><circle cx="-4" cy="0" r="11" fill="#c9703d"/><path d="M-4 0a3 3 0 1 1 3 3a6.500 6.500 0 1 1 3-8" fill="none" stroke="#8d4722" stroke-width="2.6" stroke-linecap="round"/>'),
+  caterpillar: pic(46, 24, '<g class="inch"><circle cx="-16" cy="4" r="6" fill="#6fbf3f"/><circle cx="-8" cy="2" r="6.500" fill="#8bd552"/><circle cy="3" r="6.500" fill="#6fbf3f"/><circle cx="8" cy="2" r="6.500" fill="#8bd552"/><circle cx="16" cy="-1" r="7.500" fill="#ffb13d"/><circle cx="18.500" cy="-2.500" r="1.7" fill="#3b2a2a"/><path d="M14-8l-2-4M18-8l2-4" stroke="#3b2a2a" stroke-width="1.6" stroke-linecap="round"/></g>'),
+  bunny: pic(44, 44, '<ellipse cy="19" rx="15" ry="3" fill="#1d5a35" opacity=".22"/><g class="hop"><path d="M5-6Q-1-22 5-21T10-7ZM11-6Q10-22 16-20T14-6Z" fill="#fffaf4"/><path d="M7-9Q4-18 6-18T9-9Z" fill="#ffb7c5"/><ellipse cx="-4" cy="8" rx="14" ry="10" fill="#fffaf4"/><circle cx="-17" cy="5" r="5" fill="#fff"/><circle cx="10" cy="-1" r="9" fill="#fffaf4"/><circle cx="13" cy="-2.500" r="1.7" fill="#3b2a2a"/><circle cx="18.500" cy="0" r="1.6" fill="#ff8fa6"/><ellipse cx="-8" cy="17" rx="7" ry="3" fill="#ece2d8"/><ellipse cx="7" cy="17" rx="5" ry="2.6" fill="#ece2d8"/></g>'),
+  hedgehog: pic(46, 32, '<ellipse cy="13" rx="17" ry="3" fill="#1d5a35" opacity=".22"/><g class="step"><path d="M-9 9v4M3 9v4" stroke="#c99768" stroke-width="4" stroke-linecap="round"/><path d="M-19 9l-3-6 5-1-2-7 6 1 0-7 6 3 3-6 4 5 5-4 1 7 5 0-2 15Z" fill="#7b5436"/><path d="M6 10Q3-4 12-4Q18-2 22 5Q20 10 6 10Z" fill="#f0c797"/><circle cx="22" cy="4.500" r="2.2" fill="#3b2a2a"/><circle cx="14" cy="1.500" r="1.6" fill="#3b2a2a"/></g>'),
+  frog: pic(42, 40, '<ellipse cy="17" rx="15" ry="3" fill="#1d5a35" opacity=".22"/><g class="hop"><ellipse cy="7" rx="14" ry="9" fill="#58bd4b"/><ellipse cy="10" rx="9" ry="5" fill="#d8f2b8"/><path d="M-13 14h-6M13 14h6" stroke="#3f9d38" stroke-width="5" stroke-linecap="round"/><circle cx="-7" cy="-4" r="5" fill="#58bd4b"/><circle cx="7" cy="-4" r="5" fill="#58bd4b"/><circle cx="-7" cy="-5" r="3" fill="#fff"/><circle cx="7" cy="-5" r="3" fill="#fff"/><circle cx="-6" cy="-5" r="1.6" fill="#22301f"/><circle cx="8" cy="-5" r="1.6" fill="#22301f"/><path d="M-6 4q6 4 12 0" fill="none" stroke="#2c6b2a" stroke-width="1.8" stroke-linecap="round"/></g>'),
+};
+const BIRD = pic(44, 34, '<path d="M-20 3l9-2 0 6Z" fill="#2f78c4"/><ellipse rx="13" ry="8" cy="3" fill="#4a9be8"/><ellipse cx="2" cy="6" rx="8" ry="4.500" fill="#e4f3ff"/><circle cx="11" cy="-2" r="6.500" fill="#4a9be8"/><path d="M17-3l6 2-6 2Z" fill="#ffb02e"/><circle cx="13" cy="-3" r="1.5" fill="#22303a"/><path class="wing" d="M-6 1Q-10-15 2-15Q5-6 4 1Z" fill="#2f78c4"/>');
+const WALKERS = ['ladybug bunny snail caterpillar hedgehog', 'hedgehog snail bunny ladybug', 'caterpillar frog ladybug snail', 'bunny ladybug hedgehog caterpillar', 'frog snail frog ladybug', 'ladybug hedgehog caterpillar bunny'].map(x => x.split(' '));
+const FLYERS = ['b1 bee b2 b3 bee', 'b4 b2 bee b5', 'b2 dragon b1 bee', 'b3 b4 bee b5', 'dragon b2 dragon b4', 'bee b1 b5 bee'].map(x => x.split(' '));
+const glade = (i, H) => { const x = roadX(i + .3) > CX ? 78 : 312, y = H - FOOT - (i + .3) * STEP; return gap(x, y, 30, H) > 84 ? { x, y, w: 56 } : null; }; // მინდორი, სადაც ცხოველი დადის
+
+function critters(H, top, night) {
+  const out = [], add = (cls, x, y, k, s, body, z = 1) => { out.push(`<i class="bug${cls}" data-y="${y.toFixed(0)}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px"><span class="go" style="--k:${k};--s:${s.toFixed(1)}s;--o:${(-rnd() * s).toFixed(1)}s"><span style="display:block;transform:scale(${z})">${body}</span></span></i>`); };
+  for (let i = -1; i <= top + 2; i++) {
+    seed = 104729 * (i + 5) % 2147483647; rnd(); rnd(); const b = floor(max(0, i) / 10) % LANDS.length, y = H - FOOT - i * STEP;
+    const q = glade(i, H), w = WALKERS[b], animal = w[(i + 10) % w.length];
+    if (q) add('', q.x, q.y, 'walk', { snail: 34, caterpillar: 26, ladybug: 16, hedgehog: 13 }[animal] || 8, WALK[animal]);
+    if (night) { for (let k = 0; k < 3; k++) add(' lit', 40 + rnd() * 310, y + rnd() * 90, k % 2 ? 'roam1' : 'roam2', 13 + rnd() * 8, '<span class="glow" style="display:block"></span>', .7 + rnd() * .4); continue; }
+    const f = FLYERS[b], n = i % 3 ? 1 : 2; for (let k = 0; k < n; k++) { const id = f[floor(rnd() * f.length)]; add('', 70 + rnd() * 250, y + rnd() * 80, id === 'bee' ? 'bee' : id === 'dragon' ? 'dash' : k + i & 1 ? 'roam1' : 'roam2', id === 'bee' ? 7 + rnd() * 3 : 10 + rnd() * 6, FLY[id]); }
+    if (i % 5 === 2) add('', -20, y, 'cross', 17 + rnd() * 6, BIRD);
+  }
+  return out.join('');
+}
+
 function garden(H, side, cur) {
-  const out = [], put = (k, x, y, s) => { const [w, h] = P[k]; if (gap(x, y, h * s, H) < w * s + 36) return false; for (const q of out) if (abs(q.y - y) < 24 && abs(q.x - x) < (q.w + w * s) * .72) return false; out.push({ k, x, y, s, w: w * s }); return true; };
+  const glades = []; for (let i = -1; i <= (H - FOOT) / STEP; i++) { const q = glade(i, H); if (q) glades.push(q); }
+  const out = [], put = (k, x, y, s) => { const [w, h] = P[k]; if (k !== 'tuft') for (const q of glades) if (abs(q.x - x) < q.w + w * s * .8 && y > q.y - 22 && y - h * s < q.y + 16) return false; if (gap(x, y, h * s, H) < w * s + 36) return false; for (const q of out) if (abs(q.y - y) < 24 && abs(q.x - x) < (q.w + w * s) * .72) return false; out.push({ k, x, y, s, w: w * s }); return true; };
   const rows = floor((H + 60) / 26);
   for (let r = 0; r < rows; r++) { // ქვემოდან ზემოთ: როცა რუკა იზრდება, ძველი მცენარეები ადგილზე რჩება
     seed = 7919 * (r + 3) % 2147483647; for (let i = 0; i < 4; i++) rnd();
@@ -78,13 +113,15 @@ function clouds(side) {
 
 const star = on => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.7 5.9 6.3.7-4.7 4.3 1.3 6.300L10 15l-5.6 3.2 1.3-6.300L1 7.600l6.3-.7Z" fill="${on ? '#ffd23f' : '#ffffff'}" stroke="${on ? '#b36b00' : '#8aa08e'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 
+export const present = `<svg class="gb" viewBox="0 0 88 96" aria-hidden="true"><rect x="10" y="40" width="68" height="50" rx="8" fill="#f0457a"/><rect x="10" y="40" width="68" height="10" fill="#c92c5e"/><rect x="4" y="26" width="80" height="20" rx="7" fill="#ff6b97"/><path d="M36 26h16v64H36Z" fill="#ffd23f"/><path d="M44 26C30 28 14 22 20 11S40 10 44 26ZM44 26C58 28 74 22 68 11S48 10 44 26Z" fill="#ffd23f" stroke="#e7a80f" stroke-width="3" stroke-linejoin="round"/></svg>`;
+
 /* el: გადასახვევი ეკრანი; hero: მცენარის ნახატი; onPick(ლეველი) */
 export function createMap(el, { onPick, calm }) {
-  let raf = 0;
+  let raf = 0; const eye = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('on', e.isIntersecting)), { root: el, rootMargin: '160px' });
   return {
-    stop() { cancelAnimationFrame(raf); },
+    stop() { cancelAnimationFrame(raf); eye.disconnect(); },
     // best: ლეველების შედეგები, cur: შემდეგი ლეველი, from: საიდან გადავიდეს მცენარე
-    show({ best, cur, from = cur, hero, pass }) {
+    show({ best, cur, from = cur, hero, pass, night, gifts = [] }) {
       cancelAnimationFrame(raf);
       const top = min(TOTAL - 1, cur + AHEAD), H = FOOT + top * STEP + 330, y = t => H - FOOT - t * STEP, side = max(70, (el.clientWidth - 390) / 2 + 40);
       const last = top + 3; let d = ''; for (let t = -3; t <= last; t += .125) d += `${d ? 'L' : 'M'}${roadX(t).toFixed(1)} ${y(t).toFixed(1)}`;
@@ -96,9 +133,11 @@ export function createMap(el, { onPick, calm }) {
         const b = best[i] || 0, s = b >= 5 ? 3 : b === 4 ? 2 : b >= pass ? 1 : 0, state = i === cur ? 'cur' : s ? 'done' : 'lock';
         if (i % 10 === 9) petals += `<g transform="translate(${roadX(i).toFixed(1)} ${y(i)})">${ring(9, a => `<circle cy="-33" r="15" fill="${state === 'lock' ? '#dfe8dc' : '#ff9fc0'}" transform="rotate(${a})"/>`)}</g>`;
         nodes += `<button class="node ${state}" data-l="${i}" style="left:${roadX(i).toFixed(1)}px;top:${y(i)}px" aria-label="ლეველი ${i + 1}${state === 'lock' ? ', დაკეტილია' : s ? `, ${s} ვარსკვლავი` : ''}"${state === 'lock' ? ' aria-disabled="true"' : ''}><b>${i + 1}</b>${s ? `<span>${star(1)}${star(s > 1)}${star(s > 2)}</span>` : ''}</button>`;
+        if (gifts.includes(i + 1) && !s) { const left = roadX(i) > CX; nodes += `<span class="present" style="left:${(roadX(i) + (left ? -78 : 36)).toFixed(0)}px;top:${y(i) - 34}px">${present}</span>`; }
       }
       el.innerHTML = `<div class="land" style="height:${H}px"><svg class="ground" width="390" height="${H}" viewBox="0 0 390 ${H}" aria-hidden="true">${defs}<defs><linearGradient id="mg" x2="0" y2="1">${stops}</linearGradient></defs><rect x="${-side - 40}" y="-700" width="${470 + side * 2}" height="${H + 1400}" fill="url(#mg)"/>
-${paint('#1d5a35', 62, 'opacity=".18" transform="translate(0 7)"')}${paint('#c98f55', 58)}${paint('#f3d199', 48)}${paint('#fff3d6', 5, 'stroke-dasharray="1 17" opacity=".9"')}${petals}${garden(H, side, cur)}</svg>${nodes}<svg class="me" viewBox="40 60 240 310" aria-hidden="true">${hero}</svg><svg class="fog" width="390" height="240" viewBox="0 0 390 240" aria-hidden="true">${clouds(side)}</svg></div>`;
+${paint('#1d5a35', 62, 'opacity=".18" transform="translate(0 7)"')}${paint('#c98f55', 58)}${paint('#f3d199', 48)}${paint('#fff3d6', 5, 'stroke-dasharray="1 17" opacity=".9"')}${petals}${garden(H, side, cur)}</svg>${nodes}${critters(H, top, night)}<svg class="me" viewBox="40 60 240 310" aria-hidden="true">${hero}</svg><svg class="fog" width="390" height="240" viewBox="0 0 390 240" aria-hidden="true">${clouds(side)}</svg></div>`;
+      eye.disconnect(); el.querySelectorAll('.bug').forEach(b => eye.observe(b));
       const me = el.querySelector('.me'), stand = (t, hop = 0) => { me.style.transform = `translate(${(roadX(t) - 34).toFixed(1)}px,${(y(t) - 112 - hop).toFixed(1)}px)`; }, look = t => { el.scrollTop = y(t) - el.clientHeight * .6; };
       el.querySelectorAll('.node').forEach(b => { b.onclick = () => { if (b.classList.contains('lock')) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } onPick(Number(b.dataset.l)); }; });
       stand(from); look(from);

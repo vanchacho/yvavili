@@ -1,8 +1,13 @@
 // მცენარის ტექსტები. იყენებს აპიც და სერვერიც (შეტყობინებებისთვის).
 export const KINDS = {
-  leafy:  { name: 'ფოთოლა', dry: 30 },
-  flower: { name: 'გვირილა', dry: 30 },
-  cactus: { name: 'ეკალა', dry: 12 },
+  leafy:  { type: 'ფოთლოვანი', name: 'ფოთოლა', dry: 30, pot: '#ee7b48' },
+  flower: { type: 'გვირილა', name: 'გვირილა', dry: 30, pot: '#5a93e6' },
+  cactus: { type: 'კაქტუსი', name: 'ეკალა', dry: 12, pot: '#f6b52e' },
+  snake:  { type: 'სანსევიერია', name: 'ზოლიანა', dry: 15, pot: '#f3ece0' },
+  aloe:   { type: 'ალოე', name: 'ალოე', dry: 15, pot: '#e9785f' },
+  orchid: { type: 'ორქიდეა', name: 'ორქიდეა', dry: 25, pot: '#a88be8' },
+  rose:   { type: 'ვარდი', name: 'ვარდო', dry: 35, pot: '#f3ece0' },
+  tulip:  { type: 'ტიტა', name: 'ტიტა', dry: 35, pot: '#45b58b' },
 };
 export const WET = 88;
 export const isNight = h => h >= 22 || h < 8;
@@ -61,6 +66,9 @@ export const LINES = {
   waiting: ['აქ ვარ! პირველ გაზომვას ველოდები.'],
 };
 const CACTUS = { thirsty: ['კაქტუსი კი ვარ, მაგრამ მეც მწყურია!', 'უდაბნოშიც წვიმს ხანდახან. მომრწყავ?'], happy: ['ჩაგეხუტებოდი, მაგრამ მიჩხვლეტია.'], ok: ['ახლოს მოდი! ოღონდ ძალიან ახლოს არა.'] };
-export const linesFor = (mood, kind) => kind === 'cactus' && CACTUS[mood]
+// რამდენიმე მცენარე ერთ სენსორზე: ყველა ერთად წყურდება
+export const GROUP = 'ყვავილები';
+const ALL = { thirsty: ['ყველას გვწყურია. მოსარწყავები ვართ!', 'წყალი, გთხოვ! ყველას გვეყოს.'], happy: ['მადლობა, რომ ყველა მოგვრწყე!', 'ყველამ დავლიეთ. რა გემრიელი იყო!'] };
+export const linesFor = (mood, kind, many) => many && ALL[mood] ? ALL[mood] : kind === 'cactus' && CACTUS[mood]
   ? [...CACTUS[mood], ...LINES[mood].filter(l => !/ფოთ/.test(l))] : LINES[mood];
 export const pick = (list, not) => { const l = list.filter(x => x !== not); const a = l.length ? l : list; return a[Math.floor(Math.random() * a.length)]; };
