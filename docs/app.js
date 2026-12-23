@@ -192,7 +192,7 @@ function render() {
   $('title').textContent = label(plants, sel);
   const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
   for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
-  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : dry() ? 'მოსარწყავია ' + (now() - drySince() < H ? 'ახლახან' : span(now() - drySince())) : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
+  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : dry() ? 'მოსარწყავია ' + (now() - drySince() < H ? 'ახლახან' : span(now() - drySince())) : st.watered ? 'მოირწყა ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
   $('bellBtn').hidden = !('Notification' in window) || Notification.permission !== 'default';
   if (m !== shown && !quiz) { say(m); shown = m; }
 }

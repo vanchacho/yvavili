@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=20","./quiz.js":"./quiz.js?v=20","./questions.js":"./questions.js?v=20","./shop.js":"./shop.js?v=20","./map.js":"./map.js?v=20","./music.js":"./music.js?v=20","./care.js":"./care.js?v=20","./calendar.js":"./calendar.js?v=20","./tour.js":"./tour.js?v=20","./scene3d.js":"./scene3d.js?v=20"}}</script>
-<link rel="stylesheet" href="style.css?v=20">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=21","./quiz.js":"./quiz.js?v=21","./questions.js":"./questions.js?v=21","./shop.js":"./shop.js?v=21","./map.js":"./map.js?v=21","./music.js":"./music.js?v=21","./care.js":"./care.js?v=21","./calendar.js":"./calendar.js?v=21","./tour.js":"./tour.js?v=21","./scene3d.js":"./scene3d.js?v=21"}}</script>
+<link rel="stylesheet" href="style.css?v=21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Your Garden">
 <meta name="theme-color" content="#bfe3ea">
@@ -98,7 +98,7 @@
   </header>
   <div class="talk"><p id="bubble" aria-live="polite"></p></div>
   <div class="panel" id="panel">
-    <div class="soil3" id="soil" role="group" aria-label="მიწა"><span data-s="dry">მშრალი</span><span data-s="ok">ნორმალური</span><span data-s="wet">სველი</span></div>
+    <div class="drops" id="soil" role="group" aria-label="მიწა"><span data-s="dry"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-dry"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-dry)"><path class="fl" d="M0 43q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M18 32v.1M30 32v.1" stroke-width="5"/><path d="M20.500 41q3.500-4 7 0"/></g></svg><b>მშრალი</b></span><span data-s="ok"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-ok"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-ok)"><path class="fl" d="M0 27q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M18 32v.1M30 32v.1" stroke-width="5"/><path d="M20 37.500q4 4.500 8 0"/></g></svg><b>ნორმალური</b></span><span data-s="wet"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-wet"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-wet)"><path class="fl" d="M0 9q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M15.500 32.500q2.500-3.500 5 0M27.500 32.500q2.500-3.500 5 0"/><path d="M19.500 37q4.500 6.500 9 0Z"/></g></svg><b>სველი</b></span></div>
         <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
     <div class="acts"><button class="calB" id="calBtn" aria-label="მორწყვის კალენდარი"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="16" rx="3.500"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/><path d="M12 12.300c1.300 1.700 2 2.500 2 3.500a2 2 0 0 1-4 0c0-1 .7-1.800 2-3.500Z" fill="currentColor" stroke="none"/></svg><span id="last"></span></button>
       <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
@@ -168,6 +168,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>
