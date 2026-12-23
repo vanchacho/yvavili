@@ -4,5 +4,5 @@
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "docs" },
   "triggers": { "crons": ["*/5 * * * *"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "yvavili", "database_id": "local", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "yvavili", "database_id": "8ffb6960-e31e-4d1c-997b-b4549ab6d7d9", "migrations_dir": "migrations" }]
 }

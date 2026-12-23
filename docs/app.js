@@ -97,8 +97,8 @@ if (!dev && localStorage.plant) { // ძველ ვერსიაში ე�
 for (const p of plants) delete p.name; // სახელები აღარ არის
 const view = () => dev && plants[sel] ? { ...dev, ...plants[sel] } : null;
 let st = view(), skew = 0, forceNight = null, line = '', shown = '', lostNet = false;
-// GitHub Pages-ზე სერვერი არ არის: აპი მხოლოდ სატესტო მცენარით მუშაობს
-const API = ''; // სერვერის მისამართი, მაგ. https://yvavili.NAME.workers.dev/
+// გვერდი GitHub-ზეა, სერვერი Cloudflare-ზე
+const API = location.hostname.endsWith('.github.io') ? 'https://yvavili.abavaniko.workers.dev/' : '';
 const SERVER = !!API || !location.hostname.endsWith('.github.io');
 async function local(u, b) {
   const t = Date.now();
@@ -113,7 +113,7 @@ async function local(u, b) {
 }
 const post = async (u, b) => {
   if (!SERVER) return local(u, b);
-  const r = await fetch(API + u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), keepalive: true });
+  const r = await fetch(API + u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
   if (!r.ok) throw Object.assign(new Error(u), { status: r.status });
   return r.json();
 };
