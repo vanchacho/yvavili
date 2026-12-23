@@ -224,7 +224,7 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 let prompt;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('doInstall').hidden = false; });
 $('doInstall').onclick = async () => { prompt.prompt(); await prompt.userChoice; $('doInstall').hidden = true; };
-const tour = createTour($('tour'), { ios: iOS, calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
+const tour = createTour($('tour'), { ios: iOS });
 const begin = () => { tour.stop(); return moved && !SERVER ? many() : st ? home() : first(); };
 $('skip').onclick = begin;
 $('toCode').onclick = () => { show('pair'); $('code').focus(); };
@@ -467,5 +467,11 @@ $('leave').onclick = async () => {
   if (back) { localStorage.own = JSON.stringify(own.filter(k => !gone[k])); localStorage.leaves = Number(localStorage.leaves || 0) + back; }
 }
 for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+// ახალი ვერსია თავისით ყენდება: აპის ყოველ გახსნაზე მოწმდება და გვერდი ერთხელ თავიდან იხსნება. მონაცემები რჩება
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
+  const swap = () => { if (fresh && !quiz && !playing && $('map').hidden && !document.querySelector('dialog[open]') && !['many', 'meet', 'pair'].includes(document.body.dataset.screen)) { fresh = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } }); setInterval(swap, 3000);
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); setInterval(() => { if (!document.hidden) r.update().catch(() => {}); }, 30 * 60e3); }).catch(console.error);
+}
 if (standalone) begin(); else { $('skip').hidden = iOS; show('install'); tour.start(); }

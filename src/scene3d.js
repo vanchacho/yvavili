@@ -129,8 +129,11 @@ export function createScene(canvas, { calm = false } = {}) {
 
   /* ახალი წლის ნათურები */
   const lights = new THREE.Group(); room.add(lights); const bulbM = ['#ff4d4d', '#ffc928', '#3fd07f', '#4aa3ff'].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1, roughness: .3 }));
-  { const P = []; const n = 17; for (let i = 0; i < n; i++) { const t = i / (n - 1), L = AH - 1.1, arc = PI * AW, tot = 2 * L + arc, d = t * tot, r = AW + .13; let x, y; if (d < L) { x = -r; y = 1.1 + d; } else if (d < L + arc) { const a = PI - (d - L) / arc * PI; x = cos(a) * r; y = AH + sin(a) * r; } else { x = r; y = AH - (d - L - arc); } P.push(new THREE.Vector3(x, y, -1.68)); const b = mesh(smallSph, bulbM[i % 4], lights, x, y - .1, -1.62, false); b.scale.set(.075, .105, .075); }
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 90, .014, 6), std('#2b5a40'), lights, 0, 0, 0, false); }
+  // შუქი ნათურების ირგვლივ: ფერადი რკალი და თეთრი გული
+  const haloG = new THREE.PlaneGeometry(1, 1), haloM = ['#ff3b3b', '#ffb81c', '#2fe07a', '#3d9bff'].map(c => new THREE.MeshBasicMaterial({ map: glow, color: c, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })), coreM = haloM.map(() => new THREE.MeshBasicMaterial({ map: glow, color: '#fff3d8', transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending })), spots = [[], [], [], []];
+  { const P = []; const n = 17; for (let i = 0; i < n; i++) { const t = i / (n - 1), L = AH - 1.1, arc = PI * AW, tot = 2 * L + arc, d = t * tot, r = AW + .13; let x, y; if (d < L) { x = -r; y = 1.1 + d; } else if (d < L + arc) { const a = PI - (d - L) / arc * PI; x = cos(a) * r; y = AH + sin(a) * r; } else { x = r; y = AH - (d - L - arc); } P.push(new THREE.Vector3(x, y, -1.68)); const b = mesh(smallSph, bulbM[i % 4], lights, x, y - .1, -1.62, false); b.scale.set(.08, .112, .08); spots[i % 4].push([x, y - .1]); }
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 90, .014, 6), std('#2b5a40'), lights, 0, 0, 0, false);
+    const o = new THREE.Object3D(); spots.forEach((l, c) => [[haloM[c], 1.15, -1.5], [coreM[c], .2, -1.46]].forEach(([m, s, z]) => { const I = new THREE.InstancedMesh(haloG, m, l.length); l.forEach(([x, y], i) => { o.position.set(x, y, z); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, o.matrix); }); I.renderOrder = 1; lights.add(I); })); }
 
   const PT = paints({ canvasTex, leafTex, dot }), geos = {};
   const prof = [[0, 0], [.58, 0], [.66, .04], [.7, .12], [.92, 1.12], [1.02, 1.14], [1.07, 1.2], [1.08, 1.42], [1.04, 1.5], [.96, 1.5], [.92, 1.44], [.9, 1.3]].map(p => new THREE.Vector2(...p));
@@ -421,7 +424,7 @@ export function createScene(canvas, { calm = false } = {}) {
     clouds.forEach((c, i) => { c.position.x = c.userData.x + sin(t * .07 + i * 2) * 1.3 * amp; }); cloudM.opacity += ((n ? .22 + .4 * gloom : .95) - cloudM.opacity) * k; cloudM.color.set('#ffffff').lerp(C('#6d7780'), gloom); clouds.forEach((c, i) => c.scale.setScalar([.8, 1, 1.1][i] * (1 + .55 * gloom)));
     stars.forEach((s, i) => { s.visible = n; s.material.opacity = .7 + .3 * sin(t * 1.6 + i * PI); });
     snow.visible = st.festive; if (st.festive && amp) { const a = snow.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.45 + i % 5 * .09); if (y < 0) y = 6; a.setY(i, y); a.setX(i, a.getX(i) + sin(t + i) * dt * .12); } a.needsUpdate = true; }
-    lights.visible = st.festive; bulbM.forEach((m, i) => { m.emissiveIntensity = (n ? 1.6 : .8) * (.45 + .55 * sin(t * 2.6 + i * PI / 2) ** 2) * (1 - .92 * gloom); });
+    lights.visible = st.festive; bulbM.forEach((m, i) => { const on = (.5 + .5 * sin(t * 1.5 + i * PI / 2) ** 2) * (1 - .35 * gloom); m.emissiveIntensity = (n ? 2.6 : 1.7) * on; haloM[i].opacity = (n ? .8 : .62) * on; coreM[i].opacity = on; });
 
     const [gw, gh] = need(pots.length), kz = first ? 1 : 1 - exp(-dt * 4); cur.w += (gw - cur.w) * kz; cur.h += (gh - cur.h) * kz;
     look.x += (lookG.x - look.x) * min(1, dt * 5); look.y += (lookG.y - look.y) * min(1, dt * 5); if (!drag) { lookG.x *= exp(-dt * .5); lookG.y *= exp(-dt * .5); }

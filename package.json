@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node src/build-quiz.mjs && esbuild src/scene3d.js --bundle --minify --format=esm --target=safari16 --legal-comments=eof --outfile=docs/scene3d.js",
+    "video": "node src/video/render.mjs",
     "dev": "wrangler d1 migrations apply yvavili --local && wrangler dev",
     "deploy": "wrangler d1 migrations apply yvavili --remote && wrangler deploy"
   },
