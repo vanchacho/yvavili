@@ -184,7 +184,7 @@ function render() {
   const pot = POTBASE[st.pot] || st.pot || KINDS[st.kind].pot;
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
-  { const got = load('gifts', '[]'), g = three && GIFTS.find(g => !got.includes(g[0])), n = g ? g[0] - load('best', '[]').slice(0, g[0]).filter((x, i) => x >= PASS(i)).length : 0; $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : n > 0 ? `საჩუქრამდე ${n} ლეველი` : 'მოაგროვე ფოთლები'; }
+  $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : '';
   { const c = localStorage.wallc; if (c && !dry()) body.style.setProperty('--wall', t === 'night' ? `color-mix(in srgb,${c} 38%,#101a40)` : c); else body.style.removeProperty('--wall'); }
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
@@ -427,7 +427,7 @@ function goods() {
   { const T = $('tabs'), b = T.querySelector('[aria-pressed=true]'); T.scrollLeft = b.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; }
   const mine = tab === 'pot' || tab === 'gift'; if (mine) chips('chips2', goods); else $('chips2').replaceChildren();
   const own = load('own', '[]'), cash = Number(localStorage.leaves || 0);
-  const group = (title, cards, note) => { const s = document.createElement('section'), g = document.createElement('div'); s.innerHTML = `<h3>${title}</h3>${note ? `<p class="soft">${note}</p>` : ''}`; g.className = 'goods'; g.append(...cards); s.append(g); return s; };
+  const group = (title, cards) => { const s = document.createElement('section'), g = document.createElement('div'); s.innerHTML = title && `<h3>${title}</h3>`; g.className = 'goods'; g.append(...cards); s.append(g); return s; };
   const card = (slot, id, name, price, has) => {
     const on = worn(slot) === id, c = document.createElement('div'), n = document.createElement('span'), b = document.createElement('button');
     c.className = 'good' + (on ? ' on' : ''); n.textContent = name; b.dataset.id = id;
@@ -444,7 +444,8 @@ function goods() {
   };
   const got = GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(([, slot, id, name]) => card(slot, id, name, 0, true)), next = GIFTS[got.length];
   if (next) { const c = document.createElement('div'); c.className = 'good'; c.innerHTML = `<div class="q">${present}</div><span>საჩუქარი</span><span class="soft">ლეველი ${next[0]}</span>`; got.push(c); }
-  $('goods').replaceChildren(...(tab === 'gift' ? [group('საჩუქრები', got)] : SHOP.filter(q => q.tab === tab).map(({ slot, title, items, note }) => group(title, items.map(([id, name, price]) => card(slot, id, name, price, own.includes(id))), note))));
+  const list = SHOP.filter(q => q.tab === tab); // ერთ ჯგუფს სათაური არ სჭირდება, განყოფილება ზემოთ წერია
+  $('goods').replaceChildren(...(tab === 'gift' ? [group('', got)] : list.map(({ slot, title, items }) => group(list.length > 1 ? title : '', items.map(([id, name, price]) => card(slot, id, name, price, own.includes(id)))))));
 }
 /* ---------- მოვლის ბარათი და კალენდარი ---------- */
 const DROPS = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1.500C16.500 8 22 12 22 17.500a10 10 0 0 1-20 0C2 12 7.500 8 12 1.500Z"/></svg>';
@@ -512,7 +513,6 @@ $('tAll').onclick = () => {
   $('sheet').close(); sun(); purse(); render(); speak(was ? 'შენი თამაში დაბრუნდა!' : 'ყველაფერი ღიაა, ითამაშე!');
 };
 $('tNight').onclick = () => { forceNight = !night(); $('sheet').close(); render(); };
-if (!SERVER) { $('testNote').textContent = 'ტესტი. შეტყობინება დაახლოებით 6 წამში მოვა. აპი ღია დატოვე.'; }
 $('leave').onclick = async () => {
   if (!confirm('მოვხსნა ეს მოწყობილობა ამ ტელეფონიდან?')) return;
   const code = dev.code; $('sheet').close(); reset();
