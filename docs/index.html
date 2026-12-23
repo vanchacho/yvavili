@@ -88,6 +88,10 @@
     <button class="icon" id="gear" aria-label="პარამეტრები"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
   <div class="talk"><p id="bubble" aria-live="polite"></p></div>
+  <div class="dock" id="dock">
+    <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg></button>
+    <button class="icon" id="photo" aria-label="ფოტო"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.400"/></svg></button>
+  </div>
   <div class="panel" id="panel">
     <div class="row"><span>ტენიანობა</span><b id="pct"></b></div>
     <div class="bar"><i id="fill"></i></div>
@@ -108,6 +112,7 @@
   <form method="dialog">
     <fieldset class="kinds" data-kinds="k2" aria-label="მცენარე"></fieldset>
     <label>სახელი<input id="name2" type="text" maxlength="20" autocomplete="off"></label>
+    <fieldset class="wear"><legend>ქოთნის ფერი</legend><div id="pots"></div></fieldset>
     <fieldset class="wear" aria-label="აქსესუარი"><legend>ჩამაცვი</legend><div id="wear"></div></fieldset>
     <div class="test" id="tests" hidden>
       <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 6 წამში მოვა, შეგიძლია ტელეფონი ჩაკეტო.</span>

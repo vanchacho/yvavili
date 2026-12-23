@@ -1,5 +1,6 @@
 import { KINDS, WET, isNight, linesFor, pick } from './lines.js';
-import { QUIZ, WEAR, SAY } from './quiz.js';
+import { QUIZ, WEAR, SAY, POTS } from './quiz.js';
+import * as music from './music.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -45,14 +46,14 @@ const kindOf = n => document.querySelector(`[name=${n}]:checked`)?.value || 'lea
 const setKind = (n, k) => { document.querySelector(`[name=${n}][value=${k}]`).checked = true; };
 
 /* ---------- 3D (თუ ტელეფონს არ შეუძლია, რჩება ნახატი) ---------- */
-let three = null, quiz = null;
+let three = null, quiz = null, playing = null;
 const load3d = import('./scene3d.js').then(m => {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('webgl2');
   three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
   three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
 const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden ? three.start() : three.stop(); };
-const fit = () => { const p = quiz ? $('quiz') : $('panel'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
+const fit = () => { const p = quiz ? $('quiz') : $('panel'); if (!quiz && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
 
@@ -136,7 +137,9 @@ function render() {
   const g = document.querySelector('#actor .plant'); g.setAttribute('class', `plant k-${st.kind} m-${face}`);
   const droop = dry() ? Math.min(1, .55 + .45 * (1 - st.moisture / KINDS[st.kind].dry)) : 0;
   g.style.setProperty('--droop', droop);
-  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), wear: localStorage.wear || '' });
+  if (localStorage.pot) { g.style.setProperty('--p1', localStorage.pot); g.style.setProperty('--p2', `color-mix(in srgb,${localStorage.pot},#000 15%)`); }
+  if (playing && (playing.night !== night() || dry())) quiet();
+  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), pot: localStorage.pot, wear: localStorage.wear || '' });
   $('title').textContent = st.name || KINDS[st.kind].name;
   $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
   $('fill').style.width = (st.moisture || 0) + '%';
@@ -207,11 +210,28 @@ $('plantBtn').onclick = () => { const a = $('actor'); a.classList.remove('poke')
 /* ---------- ქვიზი ---------- */
 const score = () => Number(localStorage.score || 0);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const quiet = () => { playing = null; music.stop(); three?.dance(null); $('music').setAttribute('aria-pressed', false); };
+$('music').onclick = async () => {
+  if (playing) return quiet();
+  if (dry() && !night()) { three?.nope(); return speak(SAY.noDance[0]); }
+  const me = playing = { night: night() }; $('music').setAttribute('aria-pressed', true);
+  try { const beat = await music.play(me.night); if (playing !== me) return; three?.dance(beat); speak(pick(me.night ? SAY.lull : SAY.dance, line)); } catch (e) { console.error(e); quiet(); }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) quiet(); });
+$('photo').onclick = async () => {
+  if (!three) return;
+  const blob = await three.photo(), h = $('home'); h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); setTimeout(() => h.classList.remove('flash'), 500);
+  if (!night()) speak(pick(SAY.photo, line));
+  const f = new File([blob], 'mcenare.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [f] }) && (iOS || /Android/.test(navigator.userAgent))) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
 function startQuiz() {
   let seen = JSON.parse(localStorage.seen || '[]'), left = QUIZ.map((_, i) => i).filter(i => !seen.includes(i));
   if (left.length < 5) { seen = []; left = QUIZ.map((_, i) => i); }
   const ids = shuffle(left).slice(0, 5); localStorage.seen = JSON.stringify([...seen, ...ids]);
-  quiz = { ids, n: 0, res: [] }; $('panel').hidden = true; $('quiz').hidden = false;
+  quiz = { ids, n: 0, res: [] }; $('panel').hidden = $('dock').hidden = true; $('quiz').hidden = false;
   render(); speak(pick(night() ? SAY.night : SAY.start)); ask();
 }
 function dots() { $('dots').innerHTML = quiz.ids.map((_, i) => `<i class="${quiz.res[i] ?? (i === quiz.n ? 'now' : '')}"></i>`).join(''); $('dots').setAttribute('aria-label', `კითხვა ${Math.min(quiz.n + 1, 5)} / 5`); }
@@ -239,8 +259,10 @@ function endQuiz() {
 }
 $('quizBtn').onclick = startQuiz;
 $('qNext').onclick = () => { if (quiz.n >= 5) return startQuiz(); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
-$('quizX').onclick = () => { quiz = null; $('quiz').hidden = true; $('panel').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); };
+$('quizX').onclick = () => { quiz = null; $('quiz').hidden = true; $('panel').hidden = $('dock').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); };
 function wardrobe() {
+  const pot = localStorage.pot || { leafy: '#ee7b48', flower: '#5a93e6', cactus: '#f6b52e' }[st.kind];
+  $('pots').replaceChildren(...POTS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === pot); b.onclick = () => { localStorage.pot = c; wardrobe(); render(); }; return b; }));
   const now = localStorage.wear || '';
   $('wear').replaceChildren(...WEAR.map(([id, name, need]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; const open = score() >= need; b.disabled = !open; b.textContent = open ? name : `🔒 ${name} ${score()}/${need}`; b.setAttribute('aria-pressed', id === now); b.onclick = () => { localStorage.wear = id; wardrobe(); render(); }; return b; }));
 }

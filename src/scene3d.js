@@ -29,7 +29,7 @@ const woodTex = () => canvasTex(512, 256, (g, w, h) => {
   for (let i = 0; i < 60; i++) { const y = random() * h; g.strokeStyle = `rgba(90,45,20,${rnd(.04, .16)})`; g.lineWidth = rnd(1, 4); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + rnd(-9, 9), w * .6, y + rnd(-9, 9), w, y); g.stroke(); }
 });
 const glowTex = () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
-const zTex = () => canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.font = '900 104px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 64, 58); });
+const zTex = (ch = 'z') => canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.font = '900 104px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 58); });
 
 /* ---------- გეომეტრია ---------- */
 function leafGeo(len, wid, bend, cup, pointy = .8) {
@@ -184,28 +184,29 @@ export function createScene(canvas, { calm = false } = {}) {
   const DN = 70, drops = new THREE.InstancedMesh(smallSph, std('#7fd4ff', { roughness: .08, transparent: true, opacity: .85 }), DN), dd = Array.from({ length: DN }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: 0 })); drops.frustumCulled = false; S.add(drops); let di = 0;
 
   /* ნაწილაკები */
-  const ex = { depth: .14, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 3 }; const heartG = new THREE.ExtrudeGeometry(heartShape(), ex), starG = new THREE.ExtrudeGeometry(starShape(), ex), confG = new THREE.PlaneGeometry(.5, .8), zt = zTex();
+  const ex = { depth: .14, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 3 }; const heartG = new THREE.ExtrudeGeometry(heartShape(), ex), starG = new THREE.ExtrudeGeometry(starShape(), ex), confG = new THREE.PlaneGeometry(.5, .8), zt = zTex(), nt = [zTex('♪'), zTex('♫')], air = q => q === 'z' || q === 'note';
   const heartM = std('#ff4f74', { roughness: .3 }), starM = std('#ffcf3a', { roughness: .3, emissive: '#7a4d00', emissiveIntensity: .5 }), confM = ['#ff5c7a', '#ffc93a', '#45cf8a', '#52a8ff', '#b98bff'].map(c => std(c, { side: THREE.DoubleSide })); let parts = [];
   function emit(type, n) {
     if (calm) n = min(n, 3);
     for (let i = 0; i < n; i++) {
-      const o = type === 'z' ? sprite(zt, '#fff', .3, S, false) : mesh(type === 'heart' ? heartG : type === 'star' ? starG : confG, type === 'heart' ? heartM : type === 'star' ? starM : confM[i % 5], S, 0, 0, 0, false);
-      const q = { o, type, t: 0, life: type === 'z' ? 3.2 : type === 'conf' ? 2.6 : rnd(1.3, 2), size: type === 'z' ? .36 : type === 'conf' ? .17 : rnd(.18, .3), spin: rnd(-4, 4), v: new THREE.Vector3(rnd(-1.2, 1.2), rnd(1, 2.2), rnd(.2, .9)) };
-      if (type === 'z') { o.position.set(.75, 1.25, 1); q.v.set(.28, .62, 0); } else if (type === 'conf') { o.position.set(rnd(-.4, .4), 2.4, 1); q.v.set(rnd(-2.6, 2.6), rnd(2.5, 5), rnd(0, 1.6)); } else o.position.set(rnd(-.9, .9), rnd(1.4, 2.6), rnd(.8, 1.2));
+      const o = air(type) ? sprite(type === 'z' ? zt : nt[random() * 2 | 0], type === 'z' ? '#fff' : ['#ff5c8a', '#7a5cff', '#1f9d6b', '#ff8a1f'][random() * 4 | 0], .3, S, false) : mesh(type === 'heart' ? heartG : type === 'star' ? starG : confG, type === 'heart' ? heartM : type === 'star' ? starM : confM[i % 5], S, 0, 0, 0, false);
+      const q = { o, type, t: 0, life: air(type) ? 3.2 : type === 'conf' ? 2.6 : rnd(1.3, 2), size: type === 'note' ? .5 : type === 'z' ? .36 : type === 'conf' ? .17 : rnd(.18, .3), spin: rnd(-4, 4), v: new THREE.Vector3(rnd(-1.2, 1.2), rnd(1, 2.2), rnd(.2, .9)) };
+      if (type === 'note') { const s = random() < .5 ? -1 : 1; o.position.set(s * rnd(.9, 1.3), rnd(1, 1.8), 1); q.v.set(s * .12, .75, 0); } else if (type === 'z') { o.position.set(.75, 1.25, 1); q.v.set(.28, .62, 0); } else if (type === 'conf') { o.position.set(rnd(-.4, .4), 2.4, 1); q.v.set(rnd(-2.6, 2.6), rnd(2.5, 5), rnd(0, 1.6)); } else o.position.set(rnd(-.9, .9), rnd(1.4, 2.6), rnd(.8, 1.2));
       o.scale.setScalar(.001); parts.push(q);
     }
   }
 
   /* ---------- მდგომარეობა ---------- */
   const st = { kind: '', mood: 'ok', time: 'day', droop: 0, festive: false }, cur = { droop: 0, yaw: 0, yawV: 0, sq: 0, sqV: 0, hop: 0, bot: 220, top: 170, lean: 0 };
-  let act = null, wt = -1, holdDroop = 0, zT = 0, nextIdle = 4, first = true, W = 1, Hh = 1, botGoal = 220, topGoal = 170, look = { x: 0, y: 0 }, lookG = { x: 0, y: 0 }, facePop = 0;
+  let potGoal = '', beat = null, noteT = 0, act = null, wt = -1, holdDroop = 0, zT = 0, nextIdle = 4, first = true, W = 1, Hh = 1, botGoal = 220, topGoal = 170, look = { x: 0, y: 0 }, lookG = { x: 0, y: 0 }, facePop = 0;
   const col = { wall: C('#fff'), wood: C('#fff'), hill: C('#fff') };
   const setFace = m => { for (const k in FACES) FACES[k].visible = k === m; facePop = 1; };
   const go = (name, dur) => { act = { name, dur, t: 0 }; };
   const amp = calm ? 0 : 1;
 
   function set(n) {
-    if (n.kind !== st.kind) { for (const k in PLANTS) PLANTS[k].visible = k === n.kind; potM.color.set(POTS[n.kind]); if (!first) { cur.sqV = 5; emit('star', 6); } }
+    if (n.kind !== st.kind) { for (const k in PLANTS) PLANTS[k].visible = k === n.kind; if (!first) { cur.sqV = 5; emit('star', 6); } }
+    const pc = n.pot || POTS[n.kind]; if (pc !== potGoal) { potGoal = pc; if (first) potM.color.set(pc); else cur.sqV = 4; }
     if (n.mood !== st.mood || first) setFace(n.mood);
     if (n.droop < st.droop && wt >= 0) holdDroop = 1.5;
     Object.assign(st, n); for (const k in WEAR) WEAR[k].visible = k === n.wear;
@@ -243,16 +244,18 @@ export function createScene(canvas, { calm = false } = {}) {
     /* მცენარე */
     if (holdDroop > 0) holdDroop -= dt; else cur.droop += (st.droop - cur.droop) * (first ? 1 : 1 - exp(-dt * 1.7));
     const dr = cur.droop; stemM.color.copy(stemC).lerp(dryStem, dr * .8); for (const m of [leafA, leafB, petalM, cactM]) m.color.copy(m.userData.base).lerp(dry, dr * .85); soilM.color.set('#4a2c1d').lerp(C('#b98f66'), dr * .85);
-    const pep = st.mood === 'happy' ? 1.7 : st.mood === 'sleep' ? .5 : 1;
+    const pep = beat && st.mood !== 'sleep' ? 2.4 : st.mood === 'happy' ? 1.7 : st.mood === 'sleep' ? .5 : 1;
     for (const c of chains) { c.J.forEach((j, i) => { j.rotation.x = (i ? c.bend : c.tilt) + dr * c.droop * (i ? 1 : .6) + sin(t * 1.3 * pep + c.phase + i * .45) * .012 * pep * amp; j.rotation.z = cos(t * 1.05 * pep + c.phase + i * .4) * .014 * pep * amp + cur.yawV * -.012; });
       if (c.leaf) c.leaf.rotation.x = .1 + dr * c.leafDroop + sin(t * 1.6 + c.phase) * .05 * amp;
       if (c.head) { c.head.rotation.set(.0 - .1 + dr * 1.25 + sin(t * 1.1 + c.phase) * .05 * amp, c.headYaw, sin(t * .9 + c.phase) * .06 * amp, 'YXZ'); c.side?.forEach((l, i) => { l.rotation.x = .85 + dr * 1.05 + sin(t * 1.5 + i) * .05 * amp; }); } }
     const cg = PLANTS.cactus; cg.scale.set(1 - dr * .16 + sin(t * 1.7) * .008 * amp, 1 - dr * .1, 1 - dr * .16); cg.rotation.z = dr * .16 + sin(t * 1.1) * .018 * amp;
 
     /* ქოთნის მოძრაობა */
-    if (!act && amp && st.mood !== 'sleep' && t > nextIdle) { nextIdle = t + rnd(5, 10); go(st.mood === 'thirsty' ? 'sigh' : ['wiggle', 'hop', 'peek', 'peek'][random() * 4 | 0], st.mood === 'thirsty' ? 1.6 : 1.1); }
+    potM.color.lerp(C(potGoal), 1 - exp(-dt * 5));
+    if (!act && !beat && amp && st.mood !== 'sleep' && t > nextIdle) { nextIdle = t + rnd(5, 10); go(st.mood === 'thirsty' ? 'sigh' : ['wiggle', 'hop', 'peek', 'peek'][random() * 4 | 0], st.mood === 'thirsty' ? 1.6 : 1.1); }
     let hop = 0, rz = 0, ry = 0;
     if (act) { act.t += dt; const u = act.t / act.dur; if (u >= 1) act = null; else { const e = sin(u * PI); if (act.name === 'hop') { hop = Math.abs(sin(u * PI * 2)) * .28 * (1 - u * .4); } if (act.name === 'wiggle') rz = sin(u * PI * 4) * .09 * e; if (act.name === 'spin') { ry = ease(u) * PI * 2; hop = e * .5; } if (act.name === 'no') ry = sin(u * PI * 5) * .3 * e; if (act.name === 'peek') { ry = sin(u * PI * 2) * .35; rz = sin(u * PI * 2) * .04; } if (act.name === 'sigh') cur.sqV -= dt * 3 * e; } }
+    if (beat && !act) { const b = beat() * PI, z = st.mood === 'sleep' ? .3 : 1; hop = Math.abs(sin(b)) * .17 * z * z * amp; rz = sin(b) * .1 * z * amp; ry = sin(b / 4) * .45 * z * amp; if ((noteT -= dt) < 0) { noteT = .55 / z; emit('note', 1); } }
     if (cur.hop > .03 && hop <= .03) cur.sqV -= 2.4; cur.hop = hop;
     cur.sqV += (-cur.sq * 190 - cur.sqV * 11) * dt; cur.sq = clamp(cur.sq + cur.sqV * dt, -.25, .25);
     const br = sin(t * (st.mood === 'sleep' ? 1.3 : 2)) * (st.mood === 'sleep' ? .018 : .009) * amp, sy = 1 + cur.sq + br; body.scale.set(1 - (cur.sq + br) * .55, sy, 1 - (cur.sq + br) * .55);
@@ -278,7 +281,7 @@ export function createScene(canvas, { calm = false } = {}) {
 
     /* ნაწილაკები */
     if (st.mood === 'sleep' && (zT -= dt) < 0) { zT = 1.25; emit('z', 1); }
-    parts = parts.filter(q => { q.t += dt; const u = q.t / q.life; if (u >= 1) { S.remove(q.o); if (q.type === 'z') q.o.material.dispose(); return false; } if (q.type === 'conf') { q.v.y -= 5.5 * dt; q.v.x *= exp(-dt); q.o.rotation.set(q.t * q.spin * 2, q.t * 3, q.t * q.spin); } else if (q.type !== 'z') { q.v.multiplyScalar(exp(-dt * .9)); q.o.rotation.set(0, sin(q.t * 3) * .5, sin(q.t * q.spin) * .3); } else { q.o.material.opacity = sin(u * PI); q.o.position.x += sin(q.t * 3) * dt * .15; } q.o.position.addScaledVector(q.v, dt); q.o.scale.setScalar(max(.001, q.size * min(1, u * 7, (1 - u) * 4))); return true; });
+    parts = parts.filter(q => { q.t += dt; const u = q.t / q.life; if (u >= 1) { S.remove(q.o); if (air(q.type)) q.o.material.dispose(); return false; } if (q.type === 'conf') { q.v.y -= 5.5 * dt; q.v.x *= exp(-dt); q.o.rotation.set(q.t * q.spin * 2, q.t * 3, q.t * q.spin); } else if (!air(q.type)) { q.v.multiplyScalar(exp(-dt * .9)); q.o.rotation.set(0, sin(q.t * 3) * .5, sin(q.t * q.spin) * .3); } else { q.o.material.opacity = sin(u * PI); q.o.position.x += sin(q.t * 3) * dt * .15; } q.o.position.addScaledVector(q.v, dt); q.o.scale.setScalar(max(.001, q.size * min(1, u * 7, (1 - u) * 4))); return true; });
 
     const ck = first ? 1 : 1 - exp(-dt * 6); cur.bot += (botGoal - cur.bot) * ck; cur.top += (topGoal - cur.top) * ck; camera(); R.render(S, cam); first = false;
   }
@@ -296,7 +299,7 @@ export function createScene(canvas, { calm = false } = {}) {
   let raf = 0, last = 0, T = 0;
   const loop = ms => { raf = requestAnimationFrame(loop); const dt = min(.05, (ms - last) / 1000 || .016); last = ms; T += dt; frame(dt, T); };
   layout(); new ResizeObserver(layout).observe(canvas);
-  return { set, poke, water, cheer, nope, bind, info: R.info,
+  return { dance(f) { beat = f; noteT = 0; }, photo: () => new Promise(r => { frame(0, T); canvas.toBlob(r, 'image/png'); }), set, poke, water, cheer, nope, bind, info: R.info,
     inset(top, bottom) { topGoal = top; botGoal = bottom; },
     start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }, stop() { cancelAnimationFrame(raf); raf = 0; },
     step(s) { for (let i = 0; i < s * 30; i++) { T += 1 / 30; frame(1 / 30, T); } } };
