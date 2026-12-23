@@ -182,8 +182,8 @@ function render() {
   if (playing && (playing.night !== night() || dry())) quiet();
   three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, fx: localStorage.fx, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
   $('title').textContent = label(plants, sel);
-  $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
-  $('fill').style.width = (st.moisture || 0) + '%';
+  const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
+  for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
   $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
   $('bellBtn').hidden = !('Notification' in window) || Notification.permission !== 'default';
   if (m !== shown && !quiz) { say(m); shown = m; }

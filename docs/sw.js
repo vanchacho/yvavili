@@ -1,4 +1,4 @@
-const C = 'yvavili-11', SHELL = ['./', 'style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'scene3d.js', 'font.woff2', 'icon-192.png', 'plants.webp', 'manifest.webmanifest'];
+const C = 'yvavili-12', SHELL = ['./', 'style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'scene3d.js', 'font.woff2', 'icon-192.png', 'plants.webp', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('yvavili-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
