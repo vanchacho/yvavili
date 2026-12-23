@@ -19,7 +19,8 @@ const get = (db, code) => db.prepare('SELECT * FROM devices WHERE code = ?').bin
 const view = d => ({ code: d.code, name: d.name, kind: d.kind, moisture: d.moisture, seen: d.seen, watered: d.watered, demo: !!d.demo, now: Date.now() });
 
 const history = async (db, code) => (await db.prepare('SELECT t, e FROM log WHERE code = ? ORDER BY t DESC LIMIT 400').bind(code).all()).results.reverse().map(r => [r.t, r.e]);
-const full = async (db, d) => ({ ...view(d), log: await history(db, d.code) });
+const saved = (db, code) => db.prepare('SELECT rev, data FROM saves WHERE code = ?').bind(code).first();
+const full = async (db, d) => ({ ...view(d), rev: await db.prepare('SELECT rev FROM saves WHERE code = ?').bind(d.code).first('rev') || 0, log: await history(db, d.code) });
 async function keys(db) {
   const q = () => db.prepare("SELECT v FROM meta WHERE k = 'vapid'").first('v');
   let v = await q();
@@ -70,7 +71,7 @@ async function api(req, env, ctx, path) {
   const db = env.DB, json = (n, o = {}) => Response.json(o, { status: n, headers: { 'cache-control': 'no-store' } });
   if (path === '/api/key' && req.method === 'GET') return json(200, { key: (await keys(db)).pub });
   if (req.method !== 'POST') return json(405);
-  const raw = await req.text(); if (raw.length > 5000) return json(413);
+  const raw = await req.text(); if (raw.length > (path === '/api/save' ? 16000 : 5000)) return json(413);
   let b; try { b = JSON.parse(raw); } catch { return json(400); }
   if (!b || typeof b !== 'object') return json(400);
 
@@ -91,6 +92,14 @@ async function api(req, env, ctx, path) {
   }
   if (!d) return json(404);
   if (path === '/api/state') return json(200, await full(db, d));
+  if (path === '/api/load') { const s = await saved(db, code); return json(200, s ? { rev: s.rev, data: JSON.parse(s.data) } : {}); }
+  // თამაშის შედეგი და ბაღი. rev იცავს, რომ ერთმა ტელეფონმა მეორისას არ გადააწეროს
+  if (path === '/api/save') {
+    const v = b.data; if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.values(v).every(x => typeof x === 'string') || !Number.isSafeInteger(b.rev)) return json(400);
+    const t = JSON.stringify(v), q = b.rev ? db.prepare('UPDATE saves SET rev = rev + 1, data = ? WHERE code = ? AND rev = ?').bind(t, code, b.rev) : db.prepare('INSERT OR IGNORE INTO saves VALUES (?2, 1, ?1)').bind(t, code);
+    if ((await q.run()).meta.changes) return json(200, { rev: b.rev + 1 });
+    const s = await saved(db, code); return s ? json(200, { rev: s.rev, data: JSON.parse(s.data) }) : json(200, { rev: 0, data: {} });
+  }
   if (path === '/api/setup') {
     if (!Object.hasOwn(KINDS, b.kind)) return json(400);
     await db.prepare('UPDATE devices SET kind = ?, name = ?, tz = ? WHERE code = ?').bind(b.kind, String(b.name || '').trim().slice(0, 20), okTz(b.tz) ? b.tz : d.tz, code).run();
@@ -125,6 +134,7 @@ export default {
     await db.prepare('UPDATE devices SET thanks = 0 WHERE thanks > 0 AND thanks < ?').bind(now - HOUR).run();
     await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();
     await db.prepare('DELETE FROM log WHERE t < ? OR code NOT IN (SELECT code FROM devices)').bind(now - 400 * DAY).run();
+    await db.prepare('DELETE FROM saves WHERE code NOT IN (SELECT code FROM devices)').run();
     await db.prepare('DELETE FROM subs WHERE code NOT IN (SELECT code FROM devices)').run();
   },
 };

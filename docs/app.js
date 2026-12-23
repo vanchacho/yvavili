@@ -6,6 +6,7 @@ import * as music from './music.js';
 import { createTour } from './tour.js';
 import { CARE, LIGHT, PET } from './care.js';
 import { createCalendar, events, span } from './calendar.js';
+import { createSync } from './sync.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -112,7 +113,7 @@ async function local(u, b) {
 }
 const post = async (u, b) => {
   if (!SERVER) return local(u, b);
-  const r = await fetch(API + u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const r = await fetch(API + u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), keepalive: true });
   if (!r.ok) throw Object.assign(new Error(u), { status: r.status });
   return r.json();
 };
@@ -120,7 +121,7 @@ const post = async (u, b) => {
 const thirstiest = () => plants.reduce((a, p) => KINDS[p.kind].dry > KINDS[a.kind].dry ? p : a), limit = () => KINDS[thirstiest().kind].dry;
 const group = () => ({ kind: thirstiest().kind, name: plants.length > 1 ? GROUP : '' });
 const save = () => { localStorage.dev = JSON.stringify(dev); localStorage.plants = JSON.stringify(plants); localStorage.sel = sel; st = view(); for (const k of ['plant', 'pot', 'skin']) localStorage.removeItem(k); };
-const keep = ({ now, name, kind, ...d }) => { if (now) skew = now - Date.now(); dev = d; save(); };
+const keep = ({ now, name, kind, rev, ...d }) => { if (now) skew = now - Date.now(); dev = d; save(); };
 const choose = i => { if (i === sel || !plants[i]) return; sel = i; save(); shown = ''; render(); };
 
 const show = id => {
@@ -201,11 +202,16 @@ function rain() { three?.water(); document.body.classList.add('watering'); clear
 function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !night()) rain(); render(); if ($('cal').open) cal.draw(); }
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
-  try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); }
+  if (SERVER && dev.code === 'TEST') try { keep(await post('/api/demo', {})); await tell(); } catch { return; } // სატესტო ბაღი სერვერზე გადადის
+  try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); if (SERVER) sync.run(s.rev); }
   catch { lostNet = true; render(); } // უცნობი კოდიც: მცენარეები მხოლოდ მომხმარებლის ხელით იშლება
 }
+const sync = createSync({ post, code: () => dev?.code, changed: () => { // სხვა ტელეფონის ან ძველი ბაღის მონაცემები მოვიდა
+  plants = get('plants', '[]'); sel = Math.min(Number(localStorage.sel || 0), Math.max(0, plants.length - 1)); st = view(); purse(); if (st && document.body.dataset.screen === 'home') render();
+} });
+if (SERVER) { setInterval(() => { if (st && dev.code !== 'TEST' && document.body.dataset.screen === 'home') sync.run(); }, 4000); document.addEventListener('visibilitychange', () => { if (document.hidden && st && dev.code !== 'TEST') sync.run(); }); }
 function home() { sun(); show('home'); shown = ''; render(); fit(); refresh(); syncPush(); }
-function reset() { plants = []; dev = null; sel = 0; save(); shown = ''; forceNight = null; delete document.body.dataset.time; first(); }
+function reset() { plants = []; dev = null; sel = 0; save(); localStorage.removeItem('synced'); shown = ''; forceNight = null; delete document.body.dataset.time; first(); }
 setInterval(refresh, 15e3);
 setInterval(() => { if (st && document.body.dataset.screen === 'home' && !document.hidden && !quiz) say(mood()); }, 25e3);
 document.addEventListener('visibilitychange', refresh);
@@ -265,7 +271,7 @@ $('saveMany').onclick = e => busy(e.target, 'many', async () => {
 $('checkCode').onclick = e => {
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 6) return fail('pair', 'კოდი 6 სიმბოლოა.');
-  busy(e.target, 'pair', async () => { keep(await post('/api/state', { code })); many(); });
+  busy(e.target, 'pair', async () => { const d = await post('/api/state', { code }), old = await sync.restore(code); keep(d); old ? next() : many(); });
 };
 $('code').onkeydown = e => { if (e.key === 'Enter') $('checkCode').click(); };
 const next = () => {
@@ -471,7 +477,7 @@ function walls() {
   $('walls').replaceChildren(...WALLS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = c ? 'pot' : 'pot auto'; if (c) b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === (localStorage.wallc || '')); b.onclick = () => { wear('wallc', c); walls(); render(); }; return b; }));
 }
 function sheet() {
-  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
+  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('myCode').hidden = !SERVER; $('myCode').querySelector('b').textContent = dev.code; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
 $('gear').onclick = () => { sheet(); $('sheet').showModal(); };
