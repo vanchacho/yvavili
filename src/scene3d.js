@@ -132,15 +132,6 @@ export function createScene(canvas, { calm = false } = {}) {
   };
   const sweat = mesh(sph, std('#8fdcff', { roughness: .1, transparent: true, opacity: .9 }), body, .72, .98, .72, false); sweat.scale.set(.05, .075, .05);
 
-  /* აქსესუარები */
-  const WEAR = {
-    bow: (() => { const g = new THREE.Group(), m = std('#ff4f7b', { roughness: .5 }); for (const s of [-1, 1]) { const o = mesh(sph, m, g, s * .2, 0, 0); o.scale.set(.2, .15, .08); o.rotation.z = s * .35; const t = mesh(sph, m, g, s * .1, -.17, 0); t.scale.set(.06, .16, .04); t.rotation.z = s * .4; } mesh(sph, m, g, 0, 0, .05).scale.set(.075, .085, .07); g.position.set(-.62, 1.34, .9); g.rotation.set(0, -.6, .15); return g; })(),
-    glasses: (() => { const g = new THREE.Group(), m = std('#30323f', { roughness: .25, metalness: .3 }); for (const s of [-1, 1]) g.add(at(mesh(new THREE.TorusGeometry(.17, .022, 10, 36), m, null, 0, 0, 0, false), s * .29, .05, .1)); mesh(new THREE.TorusGeometry(.1, .02, 8, 16, PI), m, g, 0, .05, .085, false).scale.y = .5; g.position.copy(face.position); g.rotation.copy(face.rotation); return g; })(),
-    scarf: (() => { const g = new THREE.Group(), a = std('#e2383f', { roughness: .95 }), b = std('#fff4e2', { roughness: .95 }); const t = mesh(new THREE.TorusGeometry(.95, .115, 14, 60), a, g, 0, 1.06, 0); t.rotation.x = PI / 2; t.scale.z = 1.1; for (let i = 0; i < 2; i++) { const e = new THREE.Group(); e.position.set(.52 + i * .17, .98, .86 - i * .12); e.rotation.set(-.12, .55, i * .22 - .1); g.add(e); for (let k = 0; k < 5; k++) mesh(new THREE.BoxGeometry(.2, .1, .06), k % 2 ? b : a, e, 0, -.07 - k * .095, 0); } return g; })(),
-    moustache: (() => { const g = new THREE.Group(), m = std('#5a3423', { roughness: .7 }); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const t = i / 6, r = .062 * (1 - t * .75); g.add(at(mesh(smallSph, m, null, 0, 0, 0, false), s * (.045 + t * .25), -.055 - sin(t * PI) * .05 + t * t * .1, .045)); g.children.at(-1).scale.setScalar(r); } g.position.copy(face.position); g.rotation.copy(face.rotation); return g; })(),
-  };
-  Object.values(WEAR).forEach(g => { g.visible = false; body.add(g); });
-
   /* მცენარეები */
   const stemM = std('#3c8f4e'), dryStem = C('#a78b45'), stemC = C('#3c8f4e');
   const lm = tex => { const m = std('#fff', { map: tex, side: THREE.DoubleSide, roughness: .48 }); m.userData.base = C('#ffffff'); return m; };
@@ -209,7 +200,7 @@ export function createScene(canvas, { calm = false } = {}) {
     const pc = n.pot || POTS[n.kind]; if (pc !== potGoal) { potGoal = pc; if (first) potM.color.set(pc); else cur.sqV = 4; }
     if (n.mood !== st.mood || first) setFace(n.mood);
     if (n.droop < st.droop && wt >= 0) holdDroop = 1.5;
-    Object.assign(st, n); for (const k in WEAR) WEAR[k].visible = k === n.wear;
+    Object.assign(st, n);
     if (first) { cur.droop = st.droop; }
   }
   const poke = () => { cur.sqV = -7 * (amp || .3); if (st.mood === 'sleep') return; emit(st.mood === 'thirsty' ? 'star' : 'heart', st.mood === 'thirsty' ? 0 : 5); if (st.mood !== 'thirsty' && amp) go(random() < .5 ? 'hop' : 'wiggle', .8); };

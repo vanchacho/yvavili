@@ -1,5 +1,5 @@
 import { KINDS, WET, isNight, linesFor, pick } from './lines.js';
-import { QUIZ, WEAR, SAY, POTS } from './quiz.js';
+import { QUIZ, SAY, POTS } from './quiz.js';
 import * as music from './music.js';
 
 const $ = id => document.getElementById(id);
@@ -140,7 +140,7 @@ function render() {
   g.style.setProperty('--droop', droop);
   if (localStorage.pot) { g.style.setProperty('--p1', localStorage.pot); g.style.setProperty('--p2', `color-mix(in srgb,${localStorage.pot},#000 15%)`); }
   if (playing && (playing.night !== night() || dry())) quiet();
-  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), pot: localStorage.pot, wear: localStorage.wear || '' });
+  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), pot: localStorage.pot });
   $('title').textContent = st.name || KINDS[st.kind].name;
   $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
   $('fill').style.width = (st.moisture || 0) + '%';
@@ -209,7 +209,6 @@ $('bellBtn').onclick = async e => { e.target.disabled = true; try { await askBel
 $('plantBtn').onclick = () => { const a = $('actor'); a.classList.remove('poke'); void a.getBoundingClientRect(); a.classList.add('poke'); three?.poke(); if (!quiz) say(mood()); };
 
 /* ---------- ქვიზი ---------- */
-const score = () => Number(localStorage.score || 0);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const quiet = () => { playing = null; music.stop(); three?.dance(null); $('music').setAttribute('aria-pressed', false); };
@@ -243,7 +242,7 @@ function ask() {
     o.onclick = () => {
       const right = t === ok; quiz.res[quiz.n] = right ? 'yes' : 'no'; dots();
       for (const x of $('opts').children) { x.disabled = true; x.classList.add(x.textContent === ok ? 'yes' : x === o ? 'no' : 'dim'); }
-      if (right) { localStorage.score = score() + 1; three?.cheer(); } else three?.nope();
+      if (right) three?.cheer(); else three?.nope();
       speak(pick(right ? SAY.yes : SAY.no, line)); $('why').textContent = why; $('why').hidden = false;
       $('qNext').textContent = quiz.n < 4 ? 'შემდეგი' : 'შედეგი'; $('qNext').hidden = false;
     };
@@ -252,23 +251,19 @@ function ask() {
   $('q').focus({ preventScroll: true });
 }
 function endQuiz() {
-  const good = quiz.res.filter(r => r === 'yes').length, all = score(), won = WEAR.filter(w => w[2] > all - good && w[2] <= all).pop(), next = WEAR.find(w => w[2] > all);
-  quiz.n = 5; dots(); $('opts').hidden = true; $('q').textContent = `${good} სწორი პასუხი 5-დან`;
-  if (won) localStorage.wear = won[0];
-  $('why').hidden = false; $('why').textContent = [won && `ახალი აქსესუარი: ${won[1]}!`, next && `შემდეგი აქსესუარი: ${next[1]}. დარჩა ${next[2] - all} სწორი პასუხი.`].filter(Boolean).join(' ') || 'ყველა აქსესუარი უკვე გაქვს!';
-  $('qNext').textContent = 'კიდევ ერთი ქვიზი'; speak(SAY.end[good === 5 ? 2 : good >= 3 ? 1 : 0]); render(); if (won || good >= 3) three?.cheer(true);
+  const good = quiz.res.filter(r => r === 'yes').length;
+  quiz.n = 5; dots(); $('opts').hidden = $('why').hidden = true; $('q').textContent = `${good} სწორი პასუხი 5-დან`;
+  $('qNext').textContent = 'კიდევ ერთი ქვიზი'; speak(SAY.end[good === 5 ? 2 : good >= 3 ? 1 : 0]); render(); if (good >= 3) three?.cheer(true);
 }
 $('quizBtn').onclick = startQuiz;
 $('qNext').onclick = () => { if (quiz.n >= 5) return startQuiz(); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
 $('quizX').onclick = () => { quiz = null; $('quiz').hidden = true; $('panel').hidden = $('dock').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); };
-function wardrobe() {
+function pots() {
   const pot = localStorage.pot || { leafy: '#ee7b48', flower: '#5a93e6', cactus: '#f6b52e' }[st.kind];
-  $('pots').replaceChildren(...POTS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === pot); b.onclick = () => { localStorage.pot = c; wardrobe(); render(); }; return b; }));
-  const now = localStorage.wear || '';
-  $('wear').replaceChildren(...WEAR.map(([id, name, need]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; const open = score() >= need; b.disabled = !open; b.textContent = open ? name : `🔒 ${name} ${score()}/${need}`; b.setAttribute('aria-pressed', id === now); b.onclick = () => { localStorage.wear = id; wardrobe(); render(); }; return b; }));
+  $('pots').replaceChildren(...POTS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === pot); b.onclick = () => { localStorage.pot = c; pots(); render(); }; return b; }));
 }
 
-$('gear').onclick = () => { wardrobe(); setKind('k2', st.kind); $('name2').value = st.name; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გამაღვიძე' : 'დამაძინე'; $('sheet').showModal(); };
+$('gear').onclick = () => { pots(); setKind('k2', st.kind); $('name2').value = st.name; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გამაღვიძე' : 'დამაძინე'; $('sheet').showModal(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
 $('saveSheet').onclick = async () => { try { update(await setup(kindOf('k2'), $('name2').value)); } catch { $('last').textContent = NET; } };
 const test = async m => { $('sheet').close(); try { update(await post('/api/demo/set', { code: st.code, moisture: m })); } catch { $('last').textContent = NET; } };
