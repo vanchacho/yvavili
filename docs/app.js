@@ -82,7 +82,7 @@ const load3d = import('./scene3d.js').then(m => {
   $('shopBtn').hidden = false; three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
 const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden ? three.start() : three.stop(); };
-const fit = () => { const p = quiz ? $('quiz') : $('panel'); if (!quiz && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
+const fit = () => { const p = $('shop').open ? $('shop') : quiz ? $('quiz') : $('panel'); if (p.id === 'panel' && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.getBoundingClientRect().top + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
 
@@ -302,7 +302,7 @@ $('photo').onclick = async () => {
 };
 /* ლეველები და ფოთლები. got: რომელ კითხვებზე გაქვს უკვე ნაპასუხები (ფოთოლი ერთხელ იძლევა), best: საუკეთესო შედეგი */
 const PASS = 3, load = (k, d) => JSON.parse(localStorage[k] || d), loadQ = () => import('./questions.js').then(m => m.LEVELS);
-const purse = () => { $('leaves').textContent = $('leaves2').textContent = $('leaves3').textContent = localStorage.leaves || 0; };
+const purse = () => { $('leaves').textContent = $('leaves3').textContent = localStorage.leaves || 0; };
 const earn = n => { localStorage.leaves = Number(localStorage.leaves || 0) + n; purse(); if (n > 0) { const c = $('coins'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } };
 /* მზეები: მაქსიმუმ 20, საათში ერთი ემატება, თითო პასუხი ერთს ხარჯავს */
 const MAXSUN = 20;
@@ -416,7 +416,7 @@ const leafIcon = document.querySelector('#coins .lf').outerHTML;
 const chips = (id, then) => $(id).replaceChildren(...(plants.length > 1 ? plants : []).map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label(plants, i); b.setAttribute('aria-pressed', i === sel); b.onclick = () => { choose(i); then(); }; return b; }));
 let tab = 'live';
 function goods() {
-  $('tabs').replaceChildren(...TABS.map(([id, name]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', id === tab); b.onclick = () => { tab = id; goods(); $('shop').scrollTo(0, 0); $('tabs').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
+  $('tabs').replaceChildren(...TABS.map(([id, name]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', id === tab); b.onclick = () => { tab = id; goods(); $('shopIn').scrollTo(0, 0); $('tabs').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
   { const T = $('tabs'), b = T.querySelector('[aria-pressed=true]'); T.scrollLeft = b.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; }
   const mine = tab === 'pot' || tab === 'gift'; if (mine) chips('chips2', goods); else $('chips2').replaceChildren();
   const own = load('own', '[]'), cash = Number(localStorage.leaves || 0);
@@ -431,6 +431,8 @@ function goods() {
       wear(slot, on ? '' : id);
       render(); goods(); $('goods').querySelector(`[data-id=${id}]`).focus({ preventScroll: true });
     };
+    // მთელი ბარათი იჭირება, არა მარტო ღილაკი
+    c.onclick = e => { if (e.target.closest('button') || on) return; if (b.disabled) return tip('ფოთლები არ გყოფნის. ითამაშე ქვიზი!'); b.click(); };
     c.append(thumbOf(slot, id), n, b); return c;
   };
   const got = GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(([, slot, id, name]) => card(slot, id, name, 0, true)), next = GIFTS[got.length];
@@ -456,8 +458,8 @@ $('careBtn').onclick = () => { if (quiz) return; care(); $('care').showModal(); 
 const cal = createCalendar($('calIn'), () => ({ log: history(), dry: dry(), since: drySince(), now: now() }));
 $('calBtn').onclick = () => { cal.open(); $('cal').showModal(); $('cal').scrollTo(0, 0); };
 for (const [d, x] of [['care', 'careX'], ['cal', 'calX']]) { $(x).onclick = () => $(d).close(); $(d).onclick = e => { if (e.target === $(d)) $(d).close(); }; }
-$('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; $('shop').showModal(); goods(); $('shop').scrollTo(0, 0); };
-$('shopX').onclick = () => $('shop').close();
+$('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; if (!$('map').hidden) closeMap(); $('shop').showModal(); goods(); $('shopIn').scrollTo(0, 0); fit(); };
+$('shopX').onclick = () => $('shop').close(); $('shop').onclose = fit;
 $('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); };
 function pots() {
   const pot = st.pot || KINDS[st.kind].pot;
@@ -510,10 +512,6 @@ $('leave').onclick = async () => {
   try { const r = await navigator.serviceWorker.getRegistration(), s = await r?.pushManager.getSubscription(); if (s) { await post('/api/leave', { code, endpoint: s.endpoint }); await s.unsubscribe(); } } catch (x) { console.error(x); }
 };
 
-{ // თაროს ნივთები აღარ არის: ნაყიდის ფოთლები ბრუნდება
-  const gone = { books: 30, lamp: 60, cat: 100, cup: 25, hedgehog: 75, globe: 90 }, own = load('own', '[]'), back = own.reduce((a, k) => a + (gone[k] || 0), 0);
-  if (back) { localStorage.own = JSON.stringify(own.filter(k => !gone[k])); localStorage.leaves = Number(localStorage.leaves || 0) + back; }
-}
 for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
 // ახალი ვერსია თავისით ყენდება: აპის ყოველ გახსნაზე მოწმდება და გვერდი ერთხელ თავიდან იხსნება. მონაცემები რჩება
 if ('serviceWorker' in navigator) {

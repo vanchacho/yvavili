@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=22","./quiz.js":"./quiz.js?v=22","./questions.js":"./questions.js?v=22","./shop.js":"./shop.js?v=22","./map.js":"./map.js?v=22","./music.js":"./music.js?v=22","./care.js":"./care.js?v=22","./calendar.js":"./calendar.js?v=22","./tour.js":"./tour.js?v=22","./scene3d.js":"./scene3d.js?v=22"}}</script>
-<link rel="stylesheet" href="style.css?v=22">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=23","./quiz.js":"./quiz.js?v=23","./questions.js":"./questions.js?v=23","./shop.js":"./shop.js?v=23","./map.js":"./map.js?v=23","./music.js":"./music.js?v=23","./care.js":"./care.js?v=23","./calendar.js":"./calendar.js?v=23","./tour.js":"./tour.js?v=23","./scene3d.js":"./scene3d.js?v=23"}}</script>
+<link rel="stylesheet" href="style.css?v=23">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Your Garden">
 <meta name="theme-color" content="#bfe3ea">
@@ -155,12 +155,8 @@
 <dialog id="cal" aria-labelledby="calT"><div class="shop"><h2 id="calT">მორწყვის კალენდარი</h2><div id="calIn"></div><button class="btn" id="calX">მზადაა</button></div></dialog>
 
 <dialog id="shop" aria-label="მაღაზია">
-  <div class="shop"><div class="row"><h2>მაღაზია</h2><span class="coins"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="leaves2">0</b></span></div>
-  <p class="soft">სწორი პასუხი 2 ფოთოლია. ხუთივე სწორზე კიდევ 5-ს მიიღებ.</p>
-  <div class="tabs" id="tabs" role="group" aria-label="განყოფილებები"></div>
-  <div class="chips" id="chips2"></div>
-  <div id="goods"></div>
-  <button class="btn" id="shopX">მზადაა</button></div>
+  <div class="shopTop"><div class="tabs" id="tabs" role="group" aria-label="განყოფილებები"></div><button class="x" id="shopX" aria-label="დახურვა"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="shop" id="shopIn"><div class="chips" id="chips2"></div><div id="goods"></div></div>
 </dialog>
 
 <dialog id="gift" aria-labelledby="giftT">
@@ -170,6 +166,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=22"></script>
+<script type="module" src="app.js?v=23"></script>
 </body>
 </html>

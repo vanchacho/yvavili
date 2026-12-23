@@ -276,3 +276,7 @@ header h1{overflow:visible}#careBtn{pointer-events:auto;display:grid;justify-ite
 @media (max-width:374px){#bubble{font-size:15px;line-height:1.3;padding-top:9px;padding-bottom:9px}}
 .tabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;margin:0 -22px;padding:8px 22px;overflow-x:auto;background:var(--floor);scrollbar-width:none}.tabs button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:15px;background:none;color:var(--soft);font-size:15.5px;font-weight:700}.tabs button[aria-pressed=true]{background:#ffd873;color:#5a3200}#goods h3+.soft{margin:-6px 0 9px}
 @media (max-width:374px){header h1{font-size:18px}header{gap:5px;padding-left:14px;padding-right:12px}header .coins{padding:0 9px 0 6px;font-size:15px}}
+/* მაღაზია ქვედა ნახევარშია, ზემოთ ოთახი ჩანს */
+#shop{height:54dvh;box-shadow:0 -8px 30px rgb(10 18 30/.28)}#shop::backdrop{background:none}.shopTop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;padding:8px 12px 6px 16px;background:var(--floor)}.shopTop .tabs{position:static;flex:1;min-width:0;margin:0;padding:2px 0}.shopTop .x{flex:none;margin:0;color:var(--ink);background:var(--card)}#shop .shop{padding-top:6px}.good{cursor:pointer}
+@media (max-width:374px){#shop .good{font-size:12px}#shop .good span,#shop .good strong{font-size:11.5px;overflow-wrap:normal}}
+#shop{overflow:hidden}#shop[open]{display:flex;flex-direction:column}#shopIn{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}.goods{grid-template-columns:repeat(3,minmax(0,1fr))}
