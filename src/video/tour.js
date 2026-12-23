@@ -43,7 +43,7 @@ export function film(id) {
   const $ = s => document.querySelector(s), list = TOURS[id], droid = id === 'android' || id === 'samsung', wait = ms => new Promise(r => setTimeout(r, ms));
   document.body.innerHTML = `<div class="cam"><div class="t-phone${droid ? ' droid' : ''}" style="translate:0 460px;opacity:0"><div class="t-screen"><div class="t-stat"><span>9:41</span><i></i><svg width="34" height="11" viewBox="0 0 34 11" fill="currentColor"><path d="M0 7h2v4H0zM3.500 5h2v6h-2zM7 2.500h2V11H7zM10.500 0h2v11h-2z"/><rect x="17.500" y="1" width="14" height="9" rx="2.500" fill="none" stroke="currentColor"/><rect x="19" y="2.500" width="9" height="6" rx="1.300"/><path d="M32.500 4H34v3h-1.500z"/></svg></div></div><div class="t-hand"><svg width="46" height="56" viewBox="0 0 46 56"><path d="M15 5a5 5 0 0 1 10 0v18l11 3c5 1.400 7 4 6.300 9L40 47c-.8 4.500-4 7-8.500 7H22c-3.500 0-6-1.500-8-4.500L4 36c-3-4.500 2-8.500 6-5l5 4.500Z" fill="#fff" stroke="#23343a" stroke-width="2.500" stroke-linejoin="round"/></svg></div></div></div>
 <div class="cap" style="translate:0 -110px"></div><div class="prog"></div><div class="intro"><img src="/docs/icon-192.png" alt=""><h1>როგორ დავაყენო<br>Your Garden</h1><p>${NAMES[id]}</p></div>`;
-  const cam = $('.cam'), phone = $('.t-phone'), screen = $('.t-screen'), hand = $('.t-hand'), cap = $('.cap');
+  const phone = $('.t-phone'), screen = $('.t-screen'), hand = $('.t-hand'), cap = $('.cap');
   const put = s => { const old = screen.querySelector('.t-view:last-of-type'), d = document.createElement('div'); d.className = 't-view'; d.innerHTML = s.html; screen.append(d); setTimeout(() => old?.remove(), 350); return d; };
   return (async () => {
     put(list[0]); await wait(1900);
@@ -53,14 +53,12 @@ export function film(id) {
       const d = i ? put(s) : screen.querySelector('.t-view'), hit = d.querySelector('[data-hit]');
       $('.prog').style.cssText = `transition:transform .5s;transform:scaleX(${(i + 1) / list.length})`;
       hand.classList.remove('tap'); hand.classList.toggle('off', !hit);
-      if (!hit) { cam.style.transform = ''; await wait(3400); continue; }
+      if (!hit) { await wait(3400); continue; }
       let x = hit.offsetWidth * (hit.classList.contains('t-row') ? .82 : .5), y = hit.offsetHeight / 2;
       for (let e = hit; e && e !== screen; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
-      if (hit.closest('.t-roll')) y -= 76; const ask = hit.closest('.t-ask'); if (ask) y -= ask.offsetHeight / 2;
+      if (hit.closest('.t-roll')) y -= 82; const ask = hit.closest('.t-ask'); if (ask) y -= ask.offsetHeight / 2;
       await wait(i ? s.wait || 850 : 1300);
       hand.style.transform = `translate(${x}px,${y}px)`; hit.classList.add('hot');
-      const Z = 1.42, X = 73 + x, Y = 119 + y, cl = (v, a, b) => Math.max(a, Math.min(b, v)); // კამერა ღილაკს უახლოვდება
-      const tx = cl(180 - X * Z, 360 - 360 * Z, 0), ty = cl(330 - Y * Z, 540 - 540 * Z, 98 - 98 * Z); cam.style.transformOrigin = '0 0'; cam.style.transform = `translate(${tx}px,${ty}px) scale(${Z})`;
       await wait(1750); hand.classList.add('tap'); hit.classList.add('press'); await wait(650);
     }
     document.body.dataset.done = 1;

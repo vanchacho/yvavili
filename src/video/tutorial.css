@@ -1,8 +1,8 @@
 @font-face{font-family:G;src:url(/docs/font.woff2);font-weight:100 900}
 *{box-sizing:border-box}body{margin:0;width:360px;height:540px;overflow:hidden;position:relative;font:500 13px/1.3 G,sans-serif;color:#23343a;background:radial-gradient(circle at 50% 62%,#f3f8e6,#cfe6d4 72%)}
 .pic{display:block;aspect-ratio:1;background:url(/docs/plants.webp) calc(var(--x)*100%/9) calc(var(--y)*100%/8)/1000% 900% no-repeat}
-.cam{position:absolute;inset:0;transition:transform .9s cubic-bezier(.45,0,.2,1)}
-.t-phone{position:absolute;left:66px;top:112px;width:228px;height:416px;border-radius:40px;border:7px solid #1c2629;background:#1c2629;box-shadow:0 0 0 1.5px #56646a,0 22px 44px rgb(28 60 44/.34);font-size:12.5px;line-height:1.25;transition:translate .7s cubic-bezier(.2,.9,.3,1),opacity .5s}.t-phone.droid{border-radius:28px}
+.cam{position:absolute;inset:0}
+.t-phone{position:absolute;left:46px;top:111px;width:268px;height:421px;border-radius:40px;border:7px solid #1c2629;background:#1c2629;box-shadow:0 0 0 1.5px #56646a,0 22px 44px rgb(28 60 44/.34);font-size:14.5px;line-height:1.25;transition:translate .7s cubic-bezier(.2,.9,.3,1),opacity .5s}.t-phone.droid{border-radius:28px}
 .t-phone:before,.t-phone:after{content:"";position:absolute;width:3px;border-radius:2px;background:#39474c;right:-10.5px;top:96px;height:52px}.t-phone:after{right:auto;left:-10.5px;top:84px;height:34px}
 .t-screen{position:absolute;inset:0;overflow:hidden;border-radius:33px;background:#f7efe2}.droid>.t-screen{border-radius:21px}
 .t-stat{position:absolute;z-index:4;left:0;right:0;top:0;height:29px;padding:4px 17px 0 20px;display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:750}.t-stat i{position:absolute;left:50%;top:8px;width:62px;height:17px;margin-left:-31px;border-radius:9px;background:#10171a}.droid .t-stat i{width:11px;height:11px;margin-left:-5.5px;top:10px}
@@ -28,3 +28,4 @@
 .t-roll{height:120px;overflow:hidden}.t-roll>div{animation:t-roll .7s .6s cubic-bezier(.4,0,.2,1) both}@keyframes t-roll{to{transform:translateY(-76px)}}
 .t-site{inset:78px 0 0}.t-addr{top:32px}.t-pop.down{top:30px}.t-sheet.tall{top:38px}.t-home{padding-top:56px}
 .t-hand{transform:translate(110px,520px)}
+.t-pop{width:206px}.t-row{min-height:41px}.t-roll{height:129px}@keyframes t-roll{to{transform:translateY(-82px)}}.t-top{font-size:12.5px}.t-name small{font-size:12px}.t-acts small{font-size:10.5px}.t-home em{font-size:10.5px}.t-bar.pill>span,.t-addr{font-size:13px}
