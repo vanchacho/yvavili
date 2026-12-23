@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ყვავილები</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ყვავილები">
+<meta name="theme-color" content="#bfe3ea">
+</head>
+<body>
+
+<main id="install" class="setup" hidden>
+  <svg class="hero" viewBox="40 60 240 310" data-hero="leafy" aria-hidden="true"></svg>
+  <h1>დამამატე მთავარ ეკრანზე</h1>
+  <ol id="ios" hidden>
+    <li>დააჭირე გაზიარებას <svg width="22" height="24" viewBox="0 0 22 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9H4v12h14V9h-3M11 15V2M7 6l4-4 4 4"/></svg><br><span class="soft">თუ არ ჩანს, ჯერ დააჭირე •••-ს</span></li>
+    <li>აირჩიე „Add to Home Screen“ და „Add“</li>
+    <li>გახსენი ახალი აიკონი</li>
+  </ol>
+  <ol id="android" hidden>
+    <li>დააჭირე ბრაუზერის მენიუს ⋮</li>
+    <li>აირჩიე „Add to Home screen“ ან „Install app“</li>
+    <li>გახსენი ახალი აიკონი</li>
+  </ol>
+  <div class="end">
+    <button class="btn" id="doInstall" hidden>დამატება</button>
+    <button class="btn alt" id="skip" hidden>გაგრძელება ბრაუზერში</button>
+  </div>
+</main>
+
+<main id="wifi" class="setup" hidden>
+  <h1>ჯერ Wi-Fi-ზე დამაკავშირე</h1>
+  <ol>
+    <li>ჩართე მოწყობილობა</li>
+    <li>ტელეფონის Wi-Fi-ში აირჩიე „Yvavili-…“ და დაიმახსოვრე ბოლო 6 სიმბოლო</li>
+    <li>გახსნილ გვერდზე აირჩიე სახლის Wi-Fi და ჩაწერე პაროლი</li>
+    <li>დაბრუნდი აქ</li>
+  </ol>
+  <div class="end">
+    <p class="err" role="alert"></p>
+    <button class="btn" id="toCode">დავაკავშირე</button>
+    <button class="btn alt" id="demo">სცადე მოწყობილობის გარეშე</button>
+  </div>
+</main>
+
+<main id="pair" class="setup" hidden>
+  <h1>ჩაწერე კოდი</h1>
+  <label for="code">6 სიმბოლო „Yvavili-“-ს შემდეგ<input id="code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+  <div class="end">
+    <p class="err" role="alert"></p>
+    <button class="btn" id="checkCode">გაგრძელება</button>
+    <button class="btn alt" id="back">უკან</button>
+  </div>
+</main>
+
+<main id="meet" class="setup" hidden>
+  <h1>როგორი ვარ?</h1>
+  <fieldset class="kinds" data-kinds="k1" aria-label="მცენარე"></fieldset>
+  <label>რა მქვია?<input id="name" type="text" maxlength="20" autocomplete="off"></label>
+  <div class="end">
+    <p class="err" role="alert"></p>
+    <button class="btn" id="saveMeet">გაგრძელება</button>
+  </div>
+</main>
+
+<main id="bell" class="setup" hidden>
+  <svg class="hero" viewBox="40 60 240 310" id="bellHero" aria-hidden="true"></svg>
+  <h1>მოგწერო, როცა მომწყურდება?</h1>
+  <div class="end">
+    <p class="err" role="alert"></p>
+    <button class="btn" id="allow">შეტყობინებების ჩართვა</button>
+    <button class="btn alt" id="later">მოგვიანებით</button>
+  </div>
+</main>
+
+<main id="home" hidden>
+  <header>
+    <h1 id="title"></h1>
+    <button class="icon" id="gear" aria-label="პარამეტრები"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+  </header>
+  <div class="stage">
+    <div class="talk"><p id="bubble" aria-live="polite"></p></div>
+    <button id="plantBtn" aria-label="დაელაპარაკე მცენარეს"><svg id="scene" viewBox="0 0 320 392" aria-hidden="true"></svg></button>
+  </div>
+  <div class="panel">
+    <div class="row"><span>ტენიანობა</span><b id="pct"></b></div>
+    <div class="bar"><i id="fill"></i></div>
+    <p class="soft" id="last"></p>
+    <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
+  </div>
+</main>
+
+<dialog id="sheet" aria-label="პარამეტრები">
+  <form method="dialog">
+    <fieldset class="kinds" data-kinds="k2" aria-label="მცენარე"></fieldset>
+    <label>სახელი<input id="name2" type="text" maxlength="20" autocomplete="off"></label>
+    <div class="test" id="tests" hidden>
+      <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 6 წამში მოვა, შეგიძლია ტელეფონი ჩაკეტო.</span>
+      <div class="two">
+        <button type="button" class="btn alt" id="tDry">გამომაშრე</button>
+        <button type="button" class="btn alt" id="tWater">მომრწყე</button>
+      </div>
+      <button type="button" class="btn alt" id="tNight">დამაძინე</button>
+    </div>
+    <button class="btn" id="saveSheet" value="save">მზადაა</button>
+    <button type="button" class="btn alt" id="leave">მოწყობილობის მოხსნა</button>
+  </form>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
