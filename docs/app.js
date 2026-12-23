@@ -82,7 +82,7 @@ const load3d = import('./scene3d.js').then(m => {
   $('shopBtn').hidden = false; three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
 const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden ? three.start() : three.stop(); };
-const fit = () => { const p = $('shop').open ? $('shop') : quiz ? $('quiz') : $('panel'); if (p.id === 'panel' && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.getBoundingClientRect().top + 4); };
+const fit = () => { const p = $('shop').open ? $('shop') : quiz ? $('quiz') : $('panel'); if (p.id === 'panel' && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
 
@@ -202,7 +202,7 @@ function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
   try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); }
-  catch (e) { if (e.status === 404) return reset(); lostNet = true; render(); }
+  catch { lostNet = true; render(); } // უცნობი კოდიც: მცენარეები მხოლოდ მომხმარებლის ხელით იშლება
 }
 function home() { sun(); show('home'); shown = ''; render(); fit(); refresh(); syncPush(); }
 function reset() { plants = []; dev = null; sel = 0; save(); shown = ''; forceNight = null; delete document.body.dataset.time; first(); }
@@ -520,4 +520,5 @@ if ('serviceWorker' in navigator) {
   sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } }); setInterval(swap, 3000);
   sw.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); setInterval(() => { if (!document.hidden) r.update().catch(() => {}); }, 30 * 60e3); }).catch(console.error);
 }
+navigator.storage?.persist?.().catch(() => {}); // ტელეფონმა მონაცემები თავისით არ წაშალოს
 if (standalone) begin(); else { $('skip').hidden = iOS; show('install'); tour.start(); }

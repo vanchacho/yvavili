@@ -127,13 +127,14 @@ export function createScene(canvas, { calm = false } = {}) {
   const wallM = std('#fff', { roughness: .95 }), woodM = std('#fff', { map: woodTex(), roughness: .55 }), frameM = std('#ffffff', { roughness: .45 });
   /* ფანჯარა: ფორმა, ჩარჩო და ფარდა იცვლება */
   const win = new THREE.Group(), drape = new THREE.Group(); room.add(win, drape); let hangLights = null; const candy = () => { const t = canvasTex(128, 128, (g, w) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, w); g.strokeStyle = '#ee4058'; g.lineWidth = 23; for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(i * 64 - 20, w + 20); g.lineTo(i * 64 + w + 20, -20); g.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 1.5); return t; }; let candyT;
+  let winW = 2.55, winT = 5.3;
   function useWin(id) {
     win.traverse(o => o.geometry?.dispose()); win.clear(); const q = OUTLINE[id] || OUTLINE.arch, P = q.pts();
     const w = new THREE.Shape([[-30, -25], [30, -25], [30, 30], [-30, 30]].map(p => new THREE.Vector2(...p))); w.holes.push(new THREE.Path(P)); mesh(new THREE.ShapeGeometry(w), wallM, win, 0, 0, -2).castShadow = false;
     const r = new THREE.Shape(grow(P, .19)); r.holes.push(new THREE.Path(grow(P, -.02))); const rg = new THREE.ExtrudeGeometry(r, { depth: .32, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); mesh(rg, frameM, win, 0, 0, -2.12);
     if (q.sill) mesh(new THREE.BoxGeometry(q.sill * 2 + .8, .16, .7), frameM, win, 0, .24, -1.8);
     if (q.bars) { const top = Math.max(...P.map(p => p.y)); mesh(new THREE.BoxGeometry(.1, top - .3, .1), frameM, win, 0, (top + .3) / 2, -2); if (q.bars === 'cross') mesh(new THREE.BoxGeometry(4.6, .1, .1), frameM, win, 0, 3.05, -2); }
-    hangLights?.(P);
+    winW = Math.max(...P.map(p => Math.abs(p.x))) + .25; winT = Math.max(...P.map(p => p.y)) + .25; hangLights?.(P);
   }
   function useFrame(id) { const f = FRAMES3[id] || FRAMES3['']; frameM.map = f.candy ? candyT ||= candy() : null; frameM.roughness = f.rough ?? .45; frameM.metalness = f.metal || 0; frameM.needsUpdate = true; frameC.set(f.color); }
   const frameC = C('#ffffff');
@@ -466,6 +467,7 @@ export function createScene(canvas, { calm = false } = {}) {
     R.setPixelRatio(min(devicePixelRatio || 1, pots.length > 3 ? 1.6 : 2));
     W = canvas.clientWidth || 1; Hh = canvas.clientHeight || 1; R.setSize(W, Hh, false);
   }
+  const up3 = new THREE.Vector3();
   function camera() {
     const free = max(120, Hh - cur.top - cur.bot), f = 2 * Math.tan(cam.fov * PI / 360), dist = (w, h) => max(h * Hh / free, w * Hh / W) / f;
     const D = dist(cur.w, cur.h), rs = cur.rs = D / dist(3.45, 4.75);
@@ -474,6 +476,10 @@ export function createScene(canvas, { calm = false } = {}) {
     lamp.position.set(2.2, 3.2, 2.6).multiplyScalar(rs); lamp.distance = 9 * rs;
     cam.aspect = W / Hh; cam.position.set(look.x * .7 * rs, (2.45 + look.y * .35) * rs + D * .045, D); cam.lookAt(0, 1.95 * rs, 0);
     cam.setViewOffset(W, Hh, 0, Hh / 2 - (cur.top + free / 2), W, Hh); cam.updateProjectionMatrix();
+    // ფანჯარა ეკრანის თითქმის მთელ სიგანეს იკავებს, რამდენი მცენარეც არ უნდა იდგეს
+    cam.updateMatrixWorld(); const at = y => { up3.set(0, y, .5).unproject(cam).sub(cam.position); return cam.position.y + up3.y * (-2 * rs - cam.position.z) / up3.z; };
+    const half = f / 2 * (D + 2 * rs) * cam.aspect / rs, k = max(1, min(half * .97 / winW, (at(1 - 2 * min(64, Hh * .09) / Hh) / rs) / winT));
+    for (const g of [win, drape, lights, out]) g.scale.set(k, k, 1);
   }
 
   const fc = C('#fff'), nightC = C('#8c9ad6'), dayC = C('#ffffff');
