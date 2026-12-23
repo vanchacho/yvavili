@@ -31,5 +31,5 @@ async function shoot(id) {
   const bad = await js('window.bad || ""'); ff.stdin.end(); const code = await new Promise(r => ff.on('close', r)); if (bad || code) throw new Error(id + ' ' + bad + code);
   await cdp('Target.closeTarget', { targetId }); console.log(id, (f / FPS).toFixed(1) + 's', Math.round((await stat(out)).size / 1024) + 'KB');
 }
-try { await Promise.all(ids.map(shoot)); } finally { const gone = new Promise(r => chrome.on('close', r)); await cdp('Browser.close').catch(() => {}); await gone; srv.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {}); }
+try { await Promise.all(ids.map(shoot)); } finally { const gone = new Promise(r => chrome.on('close', r)); cdp('Browser.close').catch(() => {}); const late = setTimeout(() => chrome.kill(), 5000); await gone; clearTimeout(late); srv.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {}); }
 process.exit(0);
