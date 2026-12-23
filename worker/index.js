@@ -1,6 +1,7 @@
 // ESP32-ის გაზომვა:  POST /api/reading  {"code":"7K29QM","secret":"<მინ. 16 სიმბოლო>","moisture":42}
 // კოდსა და secret-ს ESP32 თვითონ ქმნის და ინახავს. პირველი გაზომვა მოწყობილობას არეგისტრირებს.
 import { KINDS, GROUP, TITLE, isNight, linesFor, pick } from '../docs/lines.js';
+import { events } from '../docs/calendar.js';
 import { newKeys, send } from './push.js';
 
 const SITE = 'https://vanchacho.github.io';
@@ -17,6 +18,8 @@ const okMoist = m => typeof m === 'number' && m >= 0 && m <= 100;
 const get = (db, code) => db.prepare('SELECT * FROM devices WHERE code = ?').bind(code).first();
 const view = d => ({ code: d.code, name: d.name, kind: d.kind, moisture: d.moisture, seen: d.seen, watered: d.watered, demo: !!d.demo, now: Date.now() });
 
+const history = async (db, code) => (await db.prepare('SELECT t, e FROM log WHERE code = ? ORDER BY t DESC LIMIT 400').bind(code).all()).results.reverse().map(r => [r.t, r.e]);
+const full = async (db, d) => ({ ...view(d), log: await history(db, d.code) });
 async function keys(db) {
   const q = () => db.prepare("SELECT v FROM meta WHERE k = 'vapid'").first('v');
   let v = await q();
@@ -32,6 +35,7 @@ async function create(db, code, secret, demo) {
 async function reading(db, d, m) {
   const now = Date.now(), wet = d.moisture !== null && m - d.moisture >= 15, reset = wet || m >= KINDS[d.kind].dry + 10 || (d.demo && m < KINDS[d.kind].dry);
   await db.prepare('UPDATE devices SET moisture = ?, seen = ?, off_push = 0, watered = ?, thanks = ?, dry_push = ? WHERE code = ?').bind(m, now, wet ? now : d.watered, wet ? now : 0, reset ? 0 : d.dry_push, d.code).run();
+  for (const [t, e] of events(await history(db, d.code), d.moisture, m, now, KINDS[d.kind].dry)) await db.prepare('INSERT OR IGNORE INTO log VALUES (?, ?, ?)').bind(d.code, t, e).run();
 }
 
 // ღამით ჩუმადაა, გამოშრობას დღეში ერთხელ ახსენებს
@@ -73,7 +77,7 @@ async function api(req, env, ctx, path) {
   if (path === '/api/demo') {
     const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => ABC[x % ABC.length]).join('');
     if (await get(db, code)) return json(503);
-    const d = await create(db, code, null, true); return d ? json(200, view(d)) : json(429);
+    const d = await create(db, code, null, true); return d ? json(200, await full(db, d)) : json(429);
   }
   const code = String(b.code || '').toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(code)) return json(404);
   let d = await get(db, code);
@@ -86,11 +90,11 @@ async function api(req, env, ctx, path) {
     await reading(db, d, Math.round(b.moisture)); ctx.waitUntil(check(db, code)); return json(200);
   }
   if (!d) return json(404);
-  if (path === '/api/state') return json(200, view(d));
+  if (path === '/api/state') return json(200, await full(db, d));
   if (path === '/api/setup') {
     if (!Object.hasOwn(KINDS, b.kind)) return json(400);
     await db.prepare('UPDATE devices SET kind = ?, name = ?, tz = ? WHERE code = ?').bind(b.kind, String(b.name || '').trim().slice(0, 20), okTz(b.tz) ? b.tz : d.tz, code).run();
-    return json(200, view(await get(db, code)));
+    return json(200, await full(db, await get(db, code)));
   }
   if (path === '/api/subscribe') {
     if (!okSub(b.sub)) return json(400);
@@ -99,7 +103,7 @@ async function api(req, env, ctx, path) {
   if (path === '/api/leave') { await db.prepare('DELETE FROM subs WHERE endpoint = ? AND code = ?').bind(String(b.endpoint), code).run(); return json(200); }
   if (path === '/api/demo/set' && d.demo) {
     if (!okMoist(b.moisture)) return json(400);
-    await reading(db, d, Math.round(b.moisture)); ctx.waitUntil(sleep(8000).then(() => check(db, code))); return json(200, view(await get(db, code)));
+    await reading(db, d, Math.round(b.moisture)); ctx.waitUntil(sleep(8000).then(() => check(db, code))); return json(200, await full(db, await get(db, code)));
   }
   return json(404);
 }
@@ -120,6 +124,7 @@ export default {
     for (const d of results.filter(due).slice(0, 8)) await check(db, d.code);
     await db.prepare('UPDATE devices SET thanks = 0 WHERE thanks > 0 AND thanks < ?').bind(now - HOUR).run();
     await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();
+    await db.prepare('DELETE FROM log WHERE t < ? OR code NOT IN (SELECT code FROM devices)').bind(now - 400 * DAY).run();
     await db.prepare('DELETE FROM subs WHERE code NOT IN (SELECT code FROM devices)').run();
   },
 };

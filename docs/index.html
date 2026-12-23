@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=19","./quiz.js":"./quiz.js?v=19","./questions.js":"./questions.js?v=19","./shop.js":"./shop.js?v=19","./map.js":"./map.js?v=19","./music.js":"./music.js?v=19","./tour.js":"./tour.js?v=19","./scene3d.js":"./scene3d.js?v=19"}}</script>
-<link rel="stylesheet" href="style.css?v=19">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=20","./quiz.js":"./quiz.js?v=20","./questions.js":"./questions.js?v=20","./shop.js":"./shop.js?v=20","./map.js":"./map.js?v=20","./music.js":"./music.js?v=20","./care.js":"./care.js?v=20","./calendar.js":"./calendar.js?v=20","./tour.js":"./tour.js?v=20","./scene3d.js":"./scene3d.js?v=20"}}</script>
+<link rel="stylesheet" href="style.css?v=20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Your Garden">
 <meta name="theme-color" content="#bfe3ea">
@@ -91,7 +91,7 @@
   <svg id="scene" viewBox="0 0 320 392" aria-hidden="true" hidden></svg>
   <button id="plantBtn" aria-label="დაელაპარაკე მცენარეს"></button>
   <header>
-    <h1 id="title"></h1>
+    <h1><button id="careBtn"><span id="title"></span><small>მოვლა<i> და რჩევები</i> ›</small></button></h1>
     <button class="coins suns" id="suns" aria-label="მზეები"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path stroke="#f59a0c" stroke-width="2.6" stroke-linecap="round" d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"/><circle cx="12" cy="12" r="5.8" fill="#ffc02b"/></svg><b id="sunN">20</b></button>
     <button class="coins" id="coins" aria-label="ფოთლები"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="leaves">0</b></button>
     <button class="icon" id="gear" aria-label="პარამეტრები"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
@@ -100,7 +100,7 @@
   <div class="panel" id="panel">
     <div class="soil3" id="soil" role="group" aria-label="მიწა"><span data-s="dry">მშრალი</span><span data-s="ok">ნორმალური</span><span data-s="wet">სველი</span></div>
         <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
-    <div class="acts"><p class="soft" id="last"></p>
+    <div class="acts"><button class="calB" id="calBtn" aria-label="მორწყვის კალენდარი"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="16" rx="3.500"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/><path d="M12 12.300c1.300 1.700 2 2.500 2 3.500a2 2 0 0 1-4 0c0-1 .7-1.800 2-3.500Z" fill="currentColor" stroke="none"/></svg><span id="last"></span></button>
       <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
       <button class="icon" id="photo" aria-label="ფოტო"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
       <button class="icon" id="shopBtn" aria-label="მაღაზია" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg></button>
@@ -150,6 +150,9 @@
   </form>
 </dialog>
 
+<dialog id="care" aria-labelledby="careT"><div class="shop"><div class="chips" id="chips3"></div><div id="careIn"></div><button class="btn" id="careX">მზადაა</button></div></dialog>
+<dialog id="cal" aria-labelledby="calT"><div class="shop"><h2 id="calT">მორწყვის კალენდარი</h2><div id="calIn"></div><button class="btn" id="calX">მზადაა</button></div></dialog>
+
 <dialog id="shop" aria-label="მაღაზია">
   <div class="shop"><div class="row"><h2>მაღაზია</h2><span class="coins"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="leaves2">0</b></span></div>
   <p class="soft">სწორი პასუხი 2 ფოთოლია. ხუთივე სწორზე კიდევ 5-ს მიიღებ.</p>
@@ -165,6 +168,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=19"></script>
+<script type="module" src="app.js?v=20"></script>
 </body>
 </html>

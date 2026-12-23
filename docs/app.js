@@ -4,6 +4,8 @@ import { SHOP, POTBASE, GIFTS } from './shop.js';
 import { createMap, present } from './map.js';
 import * as music from './music.js';
 import { createTour } from './tour.js';
+import { CARE, LIGHT, PET } from './care.js';
+import { createCalendar, events, span } from './calendar.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -99,12 +101,12 @@ const API = ''; // სერვერის მისამართი, მა�
 const SERVER = !!API || !location.hostname.endsWith('.github.io');
 async function local(u, b) {
   const t = Date.now();
-  if (u === '/api/demo') return { code: 'TEST', moisture: 62, seen: t, watered: 0, demo: true, now: t };
+  if (u === '/api/demo') return { code: 'TEST', moisture: 62, seen: t, watered: 0, demo: true, log: [], now: t };
   if (u === '/api/demo/set') {
     const wet = b.moisture - dev.moisture >= 15, m = wet ? 'happy' : b.moisture < limit() ? 'thirsty' : '', g = group();
     if (m && 'Notification' in window && Notification.permission === 'granted')
       navigator.serviceWorker.ready.then(r => r.active.postMessage({ delay: 6000, title: TITLE, body: linesFor(m, g.kind, plants.length > 1)[0] }));
-    return { ...dev, moisture: b.moisture, seen: t, watered: wet ? t : dev.watered, now: t };
+    return { ...dev, moisture: b.moisture, seen: t, watered: wet ? t : dev.watered, log: [...history(), ...events(history(), dev.moisture, b.moisture, t, limit())].slice(-400), now: t };
   }
   return { ...dev, now: t };
 }
@@ -137,6 +139,9 @@ const busy = async (b, id, fn) => {
 const now = () => Date.now() + skew;
 const night = () => forceNight ?? isNight(new Date().getHours());
 const time = () => { if (night()) return 'night'; const h = new Date().getHours(); return h < 11 && h >= 8 ? 'morning' : h >= 18 && h < 22 ? 'evening' : 'day'; };
+// ძველ მონაცემს ისტორია არ აქვს: ბოლო მორწყვა მაინც ჩანს
+const history = () => dev.log || (dev.watered ? [[dev.watered, 'w']] : []);
+const drySince = () => { const e = history().at(-1); return e?.[1] === 'd' ? e[0] : dev.seen || now(); };
 const dry = () => dev.moisture !== null && dev.moisture < limit();
 function mood() {
   if (night()) return dry() ? 'sleepThirsty' : 'sleep';
@@ -187,13 +192,13 @@ function render() {
   $('title').textContent = label(plants, sel);
   const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
   for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
-  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
+  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : dry() ? 'მოსარწყავია ' + (now() - drySince() < H ? 'ახლახან' : span(now() - drySince())) : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
   $('bellBtn').hidden = !('Notification' in window) || Notification.permission !== 'default';
   if (m !== shown && !quiz) { say(m); shown = m; }
 }
 let rainT;
 function rain() { three?.water(); document.body.classList.add('watering'); clearTimeout(rainT); rainT = setTimeout(() => document.body.classList.remove('watering'), 3200); }
-function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !night()) rain(); render(); }
+function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !night()) rain(); render(); if ($('cal').open) cal.draw(); }
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
   try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); }
@@ -429,6 +434,23 @@ function goods() {
   if (next) { const c = document.createElement('div'); c.className = 'good'; c.innerHTML = `<div class="q">${present}</div><span>საჩუქარი</span><span class="soft">ლეველი ${next[0]}</span>`; got.push(c); }
   $('goods').replaceChildren(group('საჩუქრები', got), ...SHOP.map(({ slot, title, items }) => group(title, items.map(([id, name, price]) => card(slot, id, name, price, own.includes(id))))));
 }
+/* ---------- მოვლის ბარათი და კალენდარი ---------- */
+const CI = (d, c) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CIC = { sun: CI('<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>', '#d98200'), water: CI('<path d="M12 3c4 5 6.500 7.800 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10.800 8 8 12 3Z"/>', '#2b86c9'), temp: CI('<path d="M9.500 13.500V5a2.500 2.500 0 0 1 5 0v8.500a4.500 4.500 0 1 1-5 0Z"/><path d="M12 9v8"/>', '#d2553c'), plus: CI('<path d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20Z"/>', '#c94f7c'), tip: CI('<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.8.7-1 1.500-1 2.500H9c0-1-.2-1.800-1-2.500Z"/>', '#7a5bc7'), pet: CI('<path d="M12 12.500c-3 0-5 2.500-5 5 0 2 1.500 3 3 2.500a7 7 0 0 1 4 0c1.500.5 3-.5 3-2.500 0-2.500-2-5-5-5Z"/><path d="M5 10.500v.1M9 6.500v.1M15 6.500v.1M19 10.500v.1" stroke-width="4"/>', 'currentColor') };
+function care() {
+  chips('chips3', care);
+  const c = CARE[st.kind] || CARE.other, [sun, where] = LIGHT[c.light], [cls, pet] = PET[c.pet], every = d => d === '0' ? 'არ მორწყო' : d === '1-2' ? 'ყოველ 1-2 დღეში' : `${d} დღეში ერთხელ`;
+  const item = (i, h, b, s = '') => `<div class="ci"><span class="cic">${CIC[i]}</span><div><h3>${h}</h3><strong>${b}</strong>${s ? `<span>${s}</span>` : ''}</div></div>`;
+  $('careIn').innerHTML = `<div class="careH">${pic(st.kind)}<h2 id="careT">${KINDS[st.kind].type}</h2></div>
+${item('sun', 'მზე', sun, where)}${item('water', 'წყალი', `ზაფხულში ${every(c.summer)}`, `ზამთარში ${every(c.winter)}. ერთ ჯერზე დაახლოებით ${c.ml} მლ, 15 სმ-იან ქოთანზე`)}${item('temp', 'სითბო', `${c.temp} °C`)}
+<div class="ci"><span class="cic">${CIC.plus}</span><div><h3>დადებითი მხარეები</h3><ul>${c.pros.map(p => `<li>${p}</li>`).join('')}</ul></div></div>
+${item('tip', 'რჩევა', c.tip)}<div class="ci pet ${cls}"><span class="cic">${CIC.pet}</span><div><strong>${pet}</strong></div></div>
+<p class="soft">რწყვის დღეები საშუალოა, სენსორი უფრო ზუსტია. წყარო: NC State Extension და ASPCA.</p>`;
+}
+$('careBtn').onclick = () => { if (quiz) return; care(); $('care').showModal(); $('care').scrollTo(0, 0); };
+const cal = createCalendar($('calIn'), () => ({ log: history(), dry: dry(), since: drySince(), now: now() }));
+$('calBtn').onclick = () => { cal.open(); $('cal').showModal(); $('cal').scrollTo(0, 0); };
+for (const [d, x] of [['care', 'careX'], ['cal', 'calX']]) { $(x).onclick = () => $(d).close(); $(d).onclick = e => { if (e.target === $(d)) $(d).close(); }; }
 $('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; goods(); $('shop').showModal(); };
 $('shopX').onclick = () => $('shop').close();
 $('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); };
