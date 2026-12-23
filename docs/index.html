@@ -80,26 +80,35 @@
 </main>
 
 <main id="home" hidden>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <svg id="scene" viewBox="0 0 320 392" aria-hidden="true" hidden></svg>
+  <button id="plantBtn" aria-label="დაელაპარაკე მცენარეს"></button>
   <header>
     <h1 id="title"></h1>
     <button class="icon" id="gear" aria-label="პარამეტრები"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
-  <div class="stage">
-    <div class="talk"><p id="bubble" aria-live="polite"></p></div>
-    <button id="plantBtn" aria-label="დაელაპარაკე მცენარეს"><svg id="scene" viewBox="0 0 320 392" aria-hidden="true"></svg></button>
-  </div>
-  <div class="panel">
+  <div class="talk"><p id="bubble" aria-live="polite"></p></div>
+  <div class="panel" id="panel">
     <div class="row"><span>ტენიანობა</span><b id="pct"></b></div>
     <div class="bar"><i id="fill"></i></div>
     <p class="soft" id="last"></p>
     <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
+    <button class="btn" id="quizBtn">ქვიზი</button>
   </div>
+  <section class="panel" id="quiz" aria-label="ქვიზი" hidden>
+    <div class="row"><span class="dots" id="dots" role="img"></span><button class="x" id="quizX" aria-label="ქვიზის დახურვა"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
+    <h2 id="q" tabindex="-1"></h2>
+    <div class="opts" id="opts"></div>
+    <p class="soft" id="why" aria-live="polite" hidden></p>
+    <button class="btn" id="qNext" hidden></button>
+  </section>
 </main>
 
 <dialog id="sheet" aria-label="პარამეტრები">
   <form method="dialog">
     <fieldset class="kinds" data-kinds="k2" aria-label="მცენარე"></fieldset>
     <label>სახელი<input id="name2" type="text" maxlength="20" autocomplete="off"></label>
+    <fieldset class="wear" aria-label="აქსესუარი"><legend>ჩამაცვი</legend><div id="wear"></div></fieldset>
     <div class="test" id="tests" hidden>
       <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 6 წამში მოვა, შეგიძლია ტელეფონი ჩაკეტო.</span>
       <div class="two">

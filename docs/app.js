@@ -1,4 +1,5 @@
 import { KINDS, WET, isNight, linesFor, pick } from './lines.js';
+import { QUIZ, WEAR, SAY } from './quiz.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -43,6 +44,18 @@ document.querySelectorAll('[data-kinds]').forEach(f => f.innerHTML = Object.entr
 const kindOf = n => document.querySelector(`[name=${n}]:checked`)?.value || 'leafy';
 const setKind = (n, k) => { document.querySelector(`[name=${n}][value=${k}]`).checked = true; };
 
+/* ---------- 3D (თუ ტელეფონს არ შეუძლია, რჩება ნახატი) ---------- */
+let three = null, quiz = null;
+const load3d = import('./scene3d.js').then(m => {
+  if (!document.createElement('canvas').getContext('webgl2')) throw new Error('webgl2');
+  three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
+  three.bind($('plantBtn')); if (st) { render(); fit(); } run();
+}).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
+const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden ? three.start() : three.stop(); };
+const fit = () => { const p = quiz ? $('quiz') : $('panel'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
+addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
+document.addEventListener('visibilitychange', run);
+
 /* ---------- სერვერი ---------- */
 const store = JSON.parse(localStorage.plant || 'null');
 let st = store, skew = 0, forceNight = null, line = '', shown = '', lostNet = false;
@@ -71,7 +84,7 @@ const keep = s => { if (s.now) skew = s.now - Date.now(); st = s; localStorage.p
 const show = id => {
   document.querySelectorAll('main').forEach(m => m.hidden = m.id !== id);
   document.querySelectorAll('.err').forEach(e => e.textContent = '');
-  document.body.dataset.screen = id; scrollTo(0, 0);
+  document.body.dataset.screen = id; scrollTo(0, 0); run();
 };
 const fail = (id, t) => { $(id).querySelector('.err').textContent = t; };
 const busy = async (b, id, fn) => {
@@ -96,6 +109,7 @@ function mood() {
 }
 const FACES = { sleepThirsty: 'sleep', waiting: 'ok', offline: 'thirsty' };
 const festive = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 15) || (m === 0 && n <= 14); };
+const speak = t => { line = t; const b = $('bubble'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
 function say(m) {
   let l = linesFor(m, st.kind);
   if (m === 'ok') {
@@ -103,8 +117,7 @@ function say(m) {
     if (t === 'morning' || t === 'evening') l = [...l, ...linesFor(t, st.kind)];
     if ((d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() <= 2)) l = [...l, ...linesFor('newyear', st.kind)];
   }
-  line = m === shown || !['happy', 'thirsty'].includes(m) ? pick(l, line) : l[0]; // მდგომარეობის შეცვლისას ჯერ მთავარი სათქმელი
-  const b = $('bubble'); b.textContent = line; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  speak(m === shown || !['happy', 'thirsty'].includes(m) ? pick(l, line) : l[0]); // მდგომარეობის შეცვლისას ჯერ მთავარი სათქმელი
 }
 const ago = t => {
   const m = Math.floor((now() - t) / 60e3);
@@ -121,26 +134,28 @@ function render() {
   body.dataset.time = t; body.dataset.mood = face; body.classList.toggle('festive', festive());
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   const g = document.querySelector('#actor .plant'); g.setAttribute('class', `plant k-${st.kind} m-${face}`);
-  g.style.setProperty('--droop', dry() ? Math.min(1, .55 + .45 * (1 - st.moisture / KINDS[st.kind].dry)) : 0);
+  const droop = dry() ? Math.min(1, .55 + .45 * (1 - st.moisture / KINDS[st.kind].dry)) : 0;
+  g.style.setProperty('--droop', droop);
+  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), wear: localStorage.wear || '' });
   $('title').textContent = st.name || KINDS[st.kind].name;
   $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
   $('fill').style.width = (st.moisture || 0) + '%';
   $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
   $('bellBtn').hidden = !('Notification' in window) || Notification.permission !== 'default';
-  if (m !== shown) { say(m); shown = m; }
+  if (m !== shown && !quiz) { say(m); shown = m; }
 }
 let rainT;
-function rain() { document.body.classList.add('watering'); clearTimeout(rainT); rainT = setTimeout(() => document.body.classList.remove('watering'), 3200); }
+function rain() { three?.water(); document.body.classList.add('watering'); clearTimeout(rainT); rainT = setTimeout(() => document.body.classList.remove('watering'), 3200); }
 function update(s) { const w = st?.watered || 0; keep(s); if (s.watered > w && !night()) rain(); render(); }
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
   try { const s = await post('/api/state', { code: st.code }); lostNet = false; update(s); }
   catch (e) { if (e.status === 404) return reset(); lostNet = true; render(); }
 }
-function home() { show('home'); shown = ''; render(); refresh(); syncPush(); }
+function home() { show('home'); shown = ''; render(); fit(); refresh(); syncPush(); }
 function reset() { localStorage.removeItem('plant'); st = null; shown = ''; forceNight = null; delete document.body.dataset.time; first(); }
 setInterval(refresh, 15e3);
-setInterval(() => { if (st && document.body.dataset.screen === 'home' && !document.hidden) say(mood()); }, 25e3);
+setInterval(() => { if (st && document.body.dataset.screen === 'home' && !document.hidden && !quiz) say(mood()); }, 25e3);
 document.addEventListener('visibilitychange', refresh);
 
 /* ---------- შეტყობინებები ---------- */
@@ -187,9 +202,50 @@ $('saveMeet').onclick = e => busy(e.target, 'meet', async () => { keep(await set
 $('allow').onclick = e => busy(e.target, 'bell', async () => { await askBell(); home(); });
 $('later').onclick = home;
 $('bellBtn').onclick = async e => { e.target.disabled = true; try { await askBell(); } catch (x) { console.error(x); $('last').textContent = NET; } e.target.disabled = false; if (Notification.permission !== 'default') render(); };
-$('plantBtn').onclick = () => { const a = $('actor'); a.classList.remove('poke'); void a.getBoundingClientRect(); a.classList.add('poke'); say(mood()); };
+$('plantBtn').onclick = () => { const a = $('actor'); a.classList.remove('poke'); void a.getBoundingClientRect(); a.classList.add('poke'); three?.poke(); if (!quiz) say(mood()); };
 
-$('gear').onclick = () => { setKind('k2', st.kind); $('name2').value = st.name; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გამაღვიძე' : 'დამაძინე'; $('sheet').showModal(); };
+/* ---------- ქვიზი ---------- */
+const score = () => Number(localStorage.score || 0);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startQuiz() {
+  let seen = JSON.parse(localStorage.seen || '[]'), left = QUIZ.map((_, i) => i).filter(i => !seen.includes(i));
+  if (left.length < 5) { seen = []; left = QUIZ.map((_, i) => i); }
+  const ids = shuffle(left).slice(0, 5); localStorage.seen = JSON.stringify([...seen, ...ids]);
+  quiz = { ids, n: 0, res: [] }; $('panel').hidden = true; $('quiz').hidden = false;
+  render(); speak(pick(night() ? SAY.night : SAY.start)); ask();
+}
+function dots() { $('dots').innerHTML = quiz.ids.map((_, i) => `<i class="${quiz.res[i] ?? (i === quiz.n ? 'now' : '')}"></i>`).join(''); $('dots').setAttribute('aria-label', `კითხვა ${Math.min(quiz.n + 1, 5)} / 5`); }
+function ask() {
+  const [q, ok, a, b, why] = QUIZ[quiz.ids[quiz.n]]; dots();
+  $('q').textContent = q; $('why').hidden = $('qNext').hidden = true; $('opts').hidden = false; $('opts').replaceChildren(...shuffle([ok, a, b]).map(t => {
+    const o = document.createElement('button'); o.className = 'opt'; o.textContent = t;
+    o.onclick = () => {
+      const right = t === ok; quiz.res[quiz.n] = right ? 'yes' : 'no'; dots();
+      for (const x of $('opts').children) { x.disabled = true; x.classList.add(x.textContent === ok ? 'yes' : x === o ? 'no' : 'dim'); }
+      if (right) { localStorage.score = score() + 1; three?.cheer(); } else three?.nope();
+      speak(pick(right ? SAY.yes : SAY.no, line)); $('why').textContent = why; $('why').hidden = false;
+      $('qNext').textContent = quiz.n < 4 ? 'შემდეგი' : 'შედეგი'; $('qNext').hidden = false;
+    };
+    return o;
+  }));
+  $('q').focus({ preventScroll: true });
+}
+function endQuiz() {
+  const good = quiz.res.filter(r => r === 'yes').length, all = score(), won = WEAR.filter(w => w[2] > all - good && w[2] <= all).pop(), next = WEAR.find(w => w[2] > all);
+  quiz.n = 5; dots(); $('opts').hidden = true; $('q').textContent = `${good} სწორი პასუხი 5-დან`;
+  if (won) localStorage.wear = won[0];
+  $('why').hidden = false; $('why').textContent = [won && `ახალი აქსესუარი: ${won[1]}!`, next && `შემდეგი აქსესუარი: ${next[1]}. დარჩა ${next[2] - all} სწორი პასუხი.`].filter(Boolean).join(' ') || 'ყველა აქსესუარი უკვე გაქვს!';
+  $('qNext').textContent = 'კიდევ ერთი ქვიზი'; speak(SAY.end[good === 5 ? 2 : good >= 3 ? 1 : 0]); render(); if (won || good >= 3) three?.cheer(true);
+}
+$('quizBtn').onclick = startQuiz;
+$('qNext').onclick = () => { if (quiz.n >= 5) return startQuiz(); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
+$('quizX').onclick = () => { quiz = null; $('quiz').hidden = true; $('panel').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); };
+function wardrobe() {
+  const now = localStorage.wear || '';
+  $('wear').replaceChildren(...WEAR.map(([id, name, need]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; const open = score() >= need; b.disabled = !open; b.textContent = open ? name : `🔒 ${name} ${score()}/${need}`; b.setAttribute('aria-pressed', id === now); b.onclick = () => { localStorage.wear = id; wardrobe(); render(); }; return b; }));
+}
+
+$('gear').onclick = () => { wardrobe(); setKind('k2', st.kind); $('name2').value = st.name; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გამაღვიძე' : 'დამაძინე'; $('sheet').showModal(); };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
 $('saveSheet').onclick = async () => { try { update(await setup(kindOf('k2'), $('name2').value)); } catch { $('last').textContent = NET; } };
 const test = async m => { $('sheet').close(); try { update(await post('/api/demo/set', { code: st.code, moisture: m })); } catch { $('last').textContent = NET; } };
