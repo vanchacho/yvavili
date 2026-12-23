@@ -1,4 +1,4 @@
-import { KINDS, GROUP, WET, isNight, linesFor, pick } from './lines.js';
+import { KINDS, CATS, GROUP, TITLE, WET, isNight, linesFor, pick } from './lines.js';
 import { SAY, POTS } from './quiz.js';
 import { SHOP, POTBASE, GIFTS } from './shop.js';
 import { createMap, present } from './map.js';
@@ -34,7 +34,9 @@ const FACE = `<g class="face" transform="translate(160 312)">
 <g class="f-thirsty"><path class="pen" d="M-34-21l15-5M34-21l-15-5"/><g class="eyes"><circle class="ink" cx="-24" cy="-6" r="7"/><circle class="ink" cx="24" cy="-6" r="7"/></g><path class="pen" d="M-12 14Q0 3 12 14"/><path fill="#9edcf7" d="M50-24q9 12 0 17q-9-5 0-17Z"/></g>
 <g class="f-wet"><g class="eyes"><circle cx="-24" cy="-8" r="11" fill="#fff"/><circle cx="24" cy="-8" r="11" fill="#fff"/><circle class="ink" cx="-24" cy="-8" r="5"/><circle class="ink" cx="24" cy="-8" r="5"/></g><path class="pen" d="M-14 11q5-7 9.500 0t9.500 0t9.500 0"/></g>
 <g class="f-sleep"><path class="pen" d="M-33-8q9 9 18 0M15-8q9 9 18 0"/><ellipse class="ink" cy="9" rx="5" ry="6"/><ellipse class="cheek" cx="-40" cy="6" rx="9" ry="6"/><ellipse class="cheek" cx="40" cy="6" rx="9" ry="6"/></g></g>`;
-const plant = (kind, mood = 'ok', droop = 0) => `<g class="plant k-${kind} m-${mood}" style="--droop:${droop}"><g transform="translate(160 262)">${GREEN[kind]}</g>
+// ნახატი მხოლოდ რამდენიმე სახეობას აქვს, დანარჩენს ჯგუფის მსგავსი ენაცვლება
+const like = k => GREEN[k] ? k : ['leafy', 'flower', 'aloe', 'leafy', 'leafy'][KINDS[k].cat];
+const plant = (kind, mood = 'ok', droop = 0) => `<g class="plant k-${like(kind)} m-${mood}" style="--droop:${droop}"><g transform="translate(160 262)">${GREEN[like(kind)]}</g>
 <ellipse class="soil" cx="160" cy="262" rx="66" ry="11"/><path class="pot1" d="M92 278H228L212 352Q210 362 200 362H120Q110 362 108 352Z"/><path class="pot2" d="M92 278H228L226 288H94Z"/><path class="pot1" d="M84 262H236V272Q236 282 226 282H94Q84 282 84 272Z"/>${FACE}</g>`;
 const bulbs = [[62, 200], [62, 160], [66, 122], [82, 88], [106, 62], [140, 46], [180, 46], [214, 62], [238, 88], [254, 122], [258, 160], [258, 200]];
 const scene = kind => `<defs><linearGradient id="sky" x2="0" y2="1"><stop class="sky1"/><stop class="sky2" offset="1"/></linearGradient><clipPath id="win"><path d="M62 362V142a98 98 0 0 1 196 0V362Z"/></clipPath></defs>
@@ -52,8 +54,20 @@ const scene = kind => `<defs><linearGradient id="sky" x2="0" y2="1"><stop class=
 <g class="zz"><text x="218" y="286">z</text><text x="218" y="286">z</text><text x="218" y="286">z</text></g>`;
 
 document.querySelectorAll('[data-hero]').forEach(s => s.innerHTML = plant(s.dataset.hero, 'happy'));
-document.querySelectorAll('[data-kinds]').forEach(f => f.innerHTML = Object.entries(KINDS).map(([k, v]) =>
-  `<label><input type="radio" name="${f.dataset.kinds}" value="${k}" aria-label="${v.name}"><svg viewBox="40 60 240 310" aria-hidden="true">${plant(k)}</svg><span>${v.type}</span></label>`).join(''));
+// სახეობის სურათი: ყველა ერთ ფაილშია, 10 სვეტად
+const ORDER = Object.keys(KINDS), pic = k => { const i = ORDER.indexOf(k); return `<i class="pic" style="--x:${i % 10};--y:${Math.floor(i / 10)}"></i>`; };
+const label = (list, i) => { const k = list[i].kind, n = list.slice(0, i).filter(p => p.kind === k).length, t = k === 'other' ? 'მცენარე' : KINDS[k].type.replace(/ \(.*/, ''); return n ? `${t} ${n + 1}` : t; };
+const ALSO = { chloro: 'ხლოროფიტუმი', spath: 'ქალის ბედნიერება', anth: 'კაცის ბედნიერება', viol: 'ია იისფერი', schl: 'შობის კაქტუსი შლუმბერგერა', poin: 'შობის ვარსკვლავი', orchid: 'ფალენოფსისი', cala: 'მარანტა', jade: 'ფულის ხე ტოლსტიანკა', zamio: 'დოლარის ხე', snake: 'დედამთილის ენა', geran: 'პელარგონია', pothos: 'ეპიპრემნუმი', hibis: 'ჩინური ვარდი', mandar: 'ციტრუსი', lemon: 'ციტრუსი', flower: 'ზიზილა', sene: 'მარგალიტის ძაფი', cyperus: 'პაპირუსი', alocasia: 'კოლოკაზია', leafy: 'კალადიუმი', amar: 'ჰიპეასტრუმი', chili: 'ცხარე', hoya: 'ცვილის სურო' };
+document.querySelectorAll('[data-kinds]').forEach(f => {
+  f.innerHTML = CATS.map((c, i) => `<div class="cat">${c ? `<h3>${c}</h3>` : ''}${ORDER.filter(k => KINDS[k].cat === i).map(k => `<label data-find="${KINDS[k].type} ${ALSO[k] || ''}"><input type="radio" name="${f.dataset.kinds}" value="${k}" aria-label="${KINDS[k].type}">${pic(k)}<span>${KINDS[k].type}</span></label>`).join('')}</div>`).join('') + '<p class="soft none" hidden>ასეთი ვერ ვიპოვე. აირჩიე „სხვა მცენარე“.</p>';
+  f.previousElementSibling.querySelector('input').oninput = e => find(f, e.target.value);
+});
+function find(f, q) { // „სხვა მცენარე“ ყოველთვის ჩანს
+  q = q.trim().toLowerCase(); let any = false;
+  for (const c of f.querySelectorAll('.cat')) { let some = false; for (const l of c.querySelectorAll('label')) { const hit = l.dataset.find.toLowerCase().includes(q), other = l.firstElementChild.value === 'other'; l.hidden = !hit && !other; some ||= hit || other; any ||= hit; } c.hidden = !some; }
+  f.querySelector('.none').hidden = any;
+}
+const clearFind = n => { const f = document.querySelector(`[data-kinds=${n}]`); f.previousElementSibling.querySelector('input').value = ''; find(f, ''); };
 const kindOf = n => document.querySelector(`[name=${n}]:checked`)?.value || 'leafy';
 const setKind = (n, k) => { document.querySelector(`[name=${n}][value=${k}]`).checked = true; };
 
@@ -70,12 +84,13 @@ addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); ne
 document.addEventListener('visibilitychange', run);
 
 /* ---------- სერვერი ---------- */
-/* dev: სენსორის მდგომარეობა, ყველა მცენარისთვის საერთო. plants: მცენარეები თავისი სახეობით, სახელით, ქოთნით, ფორმით და სკინით. st: არჩეული */
+/* dev: სენსორის მდგომარეობა, ყველა მცენარისთვის საერთო. plants: მცენარეები თავისი სახეობით, ქოთნით, ფორმით და სკინით. st: არჩეული */
 const MAX = 6, get = (k, d) => JSON.parse(localStorage[k] || d);
 let dev = get('dev', 'null'), plants = get('plants', '[]'), sel = Math.min(Number(localStorage.sel || 0), Math.max(0, plants.length - 1)), moved = false;
 if (!dev && localStorage.plant) { // ძველ ვერსიაში ერთი მცენარე იყო
-  const { name, kind, ...d } = get('plant'); dev = d; plants = [{ name, kind, pot: localStorage.pot, skin: localStorage.skin }]; moved = true;
+  const { name, kind, ...d } = get('plant'); dev = d; plants = [{ kind, pot: localStorage.pot, skin: localStorage.skin }]; moved = true;
 }
+for (const p of plants) delete p.name; // სახელები აღარ არის
 const view = () => dev && plants[sel] ? { ...dev, ...plants[sel] } : null;
 let st = view(), skew = 0, forceNight = null, line = '', shown = '', lostNet = false;
 // GitHub Pages-ზე სერვერი არ არის: აპი მხოლოდ სატესტო მცენარით მუშაობს
@@ -87,7 +102,7 @@ async function local(u, b) {
   if (u === '/api/demo/set') {
     const wet = b.moisture - dev.moisture >= 15, m = wet ? 'happy' : b.moisture < limit() ? 'thirsty' : '', g = group();
     if (m && 'Notification' in window && Notification.permission === 'granted')
-      navigator.serviceWorker.ready.then(r => r.active.postMessage({ delay: 6000, title: g.name, body: linesFor(m, g.kind, plants.length > 1)[0] }));
+      navigator.serviceWorker.ready.then(r => r.active.postMessage({ delay: 6000, title: TITLE, body: linesFor(m, g.kind, plants.length > 1)[0] }));
     return { ...dev, moisture: b.moisture, seen: t, watered: wet ? t : dev.watered, now: t };
   }
   return { ...dev, now: t };
@@ -100,7 +115,7 @@ const post = async (u, b) => {
 };
 // ერთი სენსორია, ამიტომ ზღვარს ყველაზე წყლისმოყვარული მცენარე ადგენს
 const thirstiest = () => plants.reduce((a, p) => KINDS[p.kind].dry > KINDS[a.kind].dry ? p : a), limit = () => KINDS[thirstiest().kind].dry;
-const group = () => ({ kind: thirstiest().kind, name: plants.length > 1 ? GROUP : plants[0].name });
+const group = () => ({ kind: thirstiest().kind, name: plants.length > 1 ? GROUP : '' });
 const save = () => { localStorage.dev = JSON.stringify(dev); localStorage.plants = JSON.stringify(plants); localStorage.sel = sel; st = view(); for (const k of ['plant', 'pot', 'skin']) localStorage.removeItem(k); };
 const keep = ({ now, name, kind, ...d }) => { if (now) skew = now - Date.now(); dev = d; save(); };
 const choose = i => { if (i === sel || !plants[i]) return; sel = i; save(); shown = ''; render(); };
@@ -159,14 +174,14 @@ function render() {
   const g = document.querySelector('#actor .plant'); g.setAttribute('class', `plant k-${st.kind} m-${face}${st.skin ? ' s-' + st.skin : ''}`);
   const droop = dry() ? Math.min(1, .55 + .45 * (1 - st.moisture / limit())) : 0;
   g.style.setProperty('--droop', droop);
-  const pot = POTBASE[st.pot] || st.pot;
+  const pot = POTBASE[st.pot] || st.pot || KINDS[st.kind].pot;
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
   if (playing && (playing.night !== night() || dry())) quiet();
   three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, fx: localStorage.fx, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
-  $('title').textContent = st.name || KINDS[st.kind].name;
+  $('title').textContent = label(plants, sel);
   $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
   $('fill').style.width = (st.moisture || 0) + '%';
   $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : st.watered ? 'ბოლოს მომრწყე: ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
@@ -212,33 +227,29 @@ const begin = () => moved && !SERVER ? many() : st ? home() : first();
 $('skip').onclick = begin;
 $('toCode').onclick = () => { show('pair'); $('code').focus(); };
 $('back').onclick = () => show('wifi');
-const meet = () => { setKind('k1', 'leafy'); $('name').value = ''; $('name').placeholder = KINDS.leafy.name; show('meet'); };
-document.querySelector('[data-kinds=k1]').onchange = () => { $('name').placeholder = KINDS[kindOf('k1')].name; };
+const meet = () => { clearFind('k1'); document.querySelectorAll('[name=k1]').forEach(r => { r.checked = false; }); $('saveMeet').disabled = true; show('meet'); };
+document.querySelector('[data-kinds=k1]').onchange = () => { $('saveMeet').disabled = false; };
 const first = () => SERVER ? show('wifi') : many();
 $('demo').onclick = () => many();
 
 /* რამდენი მცენარე გაქვს და რომლები */
 let slots = [], at = 0;
-function many() { slots = plants.length ? plants.map(p => ({ ...p })) : [{}]; at = 0; show('many'); drawSlots(); }
+function many() { slots = plants.length ? plants.map(p => ({ ...p })) : [{}]; at = 0; clearFind('k3'); show('many'); drawSlots(); }
 function drawSlots() {
   $('cnt').textContent = slots.length; $('less').disabled = slots.length < 2; $('more').disabled = slots.length >= MAX;
-  $('slots').replaceChildren(...slots.map((p, i) => { const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-pressed', i === at); b.setAttribute('aria-label', `მცენარე ${i + 1}: ${p.kind ? KINDS[p.kind].type : 'აურჩეველი'}`); b.innerHTML = p.kind ? `<svg viewBox="40 60 240 310" aria-hidden="true">${plant(p.kind, 'happy')}</svg>` : `<b>${i + 1}</b>`; b.onclick = () => { at = i; drawSlots(); }; return b; }));
+  $('slots').replaceChildren(...slots.map((p, i) => { const b = document.createElement('button'); b.className = 'slot'; b.setAttribute('aria-pressed', i === at); b.setAttribute('aria-label', `მცენარე ${i + 1}: ${p.kind ? KINDS[p.kind].type : 'აურჩეველი'}`); b.innerHTML = p.kind ? pic(p.kind) : `<b>${i + 1}</b>`; b.onclick = () => { at = i; drawSlots(); }; return b; }));
   const p = slots[at]; $('which').textContent = slots.length > 1 ? `მცენარე ${at + 1}: რომელია?` : 'რომელია?';
   document.querySelectorAll('[name=k3]').forEach(r => { r.checked = r.value === p.kind; });
-  $('name3').value = p.name || ''; $('name3').placeholder = p.kind ? KINDS[p.kind].name : ''; $('name3').disabled = !p.kind; $('saveMany').disabled = slots.some(x => !x.kind);
+  $('saveMany').disabled = slots.some(x => !x.kind);
 }
 $('less').onclick = () => { const k = slots.findLastIndex(p => !p.kind); slots.splice(k < 0 ? slots.length - 1 : k, 1); at = Math.min(at, slots.length - 1); drawSlots(); };
 $('more').onclick = () => { slots.push({}); const e = slots.findIndex(p => !p.kind); at = e; drawSlots(); };
-document.querySelector('[data-kinds=k3]').onchange = e => { slots[at].kind = e.target.value; const n = slots.findIndex(p => !p.kind); if (n >= 0) at = n; drawSlots(); };
-$('name3').oninput = e => { slots[at].name = e.target.value; };
-// ერთნაირ მცენარეებს სახელში ნომერი ემატება
-const free = (kind, used) => { const n = KINDS[kind].name; let k = 1, r = n; while (used.includes(r)) r = `${n} ${++k}`; return r; };
-// სერვერმა უნდა იცოდეს, რა დაარქვას შეტყობინებას და როდის არის მშრალი
+document.querySelector('[data-kinds=k3]').onchange = e => { slots[at].kind = e.target.value; const n = slots.findIndex(p => !p.kind); if (n >= 0) at = n; drawSlots(); if ($('find3').value) { clearFind('k3'); scrollTo(0, 0); } };
+// სერვერმა უნდა იცოდეს, რამდენია და როდის არის მშრალი
 const tell = async () => { const g = group(); keep({ ...dev, ...await post('/api/setup', { code: dev.code, ...g, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) }); };
 $('saveMany').onclick = e => busy(e.target, 'many', async () => {
   if (!dev) keep(await post('/api/demo', {}));
-  const used = slots.map(p => p.name?.trim()).filter(Boolean);
-  plants = slots.map(p => { const name = p.name?.trim() || free(p.kind, used); used.push(name); return { ...p, name }; });
+  plants = slots.map(p => ({ ...p }));
   sel = 0; save(); await tell(); moved = false; next();
 });
 
@@ -250,10 +261,10 @@ $('checkCode').onclick = e => {
 $('code').onkeydown = e => { if (e.key === 'Enter') $('checkCode').click(); };
 const next = () => {
   if (!('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'default') return home();
-  $('bellHero').innerHTML = plant(st.kind); show('bell');
+  $('bellHero').innerHTML = pic(st.kind); show('bell');
 };
 $('saveMeet').onclick = e => busy(e.target, 'meet', async () => {
-  const kind = kindOf('k1'); plants.push({ kind, name: $('name').value.trim() || free(kind, plants.map(p => p.name)) }); sel = plants.length - 1; save(); home(); await tell();
+  plants.push({ kind: kindOf('k1') }); sel = plants.length - 1; save(); home(); await tell();
 });
 $('noMeet').onclick = home;
 $('allow').onclick = e => busy(e.target, 'bell', async () => { await askBell(); home(); });
@@ -319,8 +330,8 @@ function openMap(from) {
   const g = three && GIFTS.find(g => won(g) && !load('gifts', '[]').includes(g[0]));
   if (g) { if (quiz) closeQuiz(); if (!$('map').hidden) closeMap(); return giveGift(g, use => { if (use) { speak(pick(SAY.gift, line)); three.cheer(true); setTimeout(() => openMap(from), 2600); } else openMap(from); }); }
   if (quiz) closeQuiz(); if (playing) quiet();
-  const hero = document.querySelector('#actor .plant').cloneNode(true); hero.setAttribute('class', `plant k-${st.kind} m-happy${st.skin ? ' s-' + st.skin : ''}`); hero.style.setProperty('--droop', 0);
-  $('map').hidden = false; run(); purse(); map.show({ best: load('best', '[]'), cur: nextLevel(), from, hero: hero.outerHTML, pass: PASS, night: night(), gifts: three ? GIFTS.map(g => g[0]) : [] });
+  const hero = three ? `<image x="-9" y="48" width="338" height="338" href="${three.thumb('kind', st.kind, { pot: st.pot, shape: st.shape, skin: st.skin }).toDataURL()}"/>` : plant(st.kind, 'happy');
+  $('map').hidden = false; run(); purse(); map.show({ best: load('best', '[]'), cur: nextLevel(), from, hero, pass: PASS, night: night(), gifts: three ? GIFTS.map(g => g[0]) : [] });
 }
 function closeMap() { map.stop(); $('map').hidden = true; $('land').replaceChildren(); run(); $('quizBtn').focus({ preventScroll: true }); }
 $('mapX').onclick = closeMap;
@@ -393,7 +404,7 @@ function thumbOf(slot, id) { // სურათები თითო-თით�
 function drawThumb() { waiting[0](); waiting.shift(); if (waiting.length) setTimeout(drawThumb, 0); }
 const leafIcon = document.querySelector('#coins .lf').outerHTML;
 // რომელ მცენარეს ეხება: ჩანს, როცა ერთზე მეტია
-const chips = (id, then) => $(id).replaceChildren(...(plants.length > 1 ? plants : []).map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = p.name; b.setAttribute('aria-pressed', i === sel); b.onclick = () => { choose(i); then(); }; return b; }));
+const chips = (id, then) => $(id).replaceChildren(...(plants.length > 1 ? plants : []).map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label(plants, i); b.setAttribute('aria-pressed', i === sel); b.onclick = () => { choose(i); then(); }; return b; }));
 function goods() {
   chips('chips2', goods);
   const own = load('own', '[]'), cash = Number(localStorage.leaves || 0);
@@ -422,19 +433,20 @@ function pots() {
   $('pots').replaceChildren(...POTS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === pot); b.onclick = () => { wear('pot', c); pots(); render(); }; return b; }));
 }
 function sheet() {
-  chips('chips1', sheet); pots(); setKind('k2', st.kind); $('name2').value = st.name; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
+  chips('chips1', sheet); pots(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
 $('gear').onclick = () => { sheet(); $('sheet').showModal(); };
+document.querySelector('[data-kinds=k2]').onchange = () => { const k = kindOf('k2'); $('nowKind').innerHTML = pic(k) + `<span>${KINDS[k].type}</span>`; $('swap').open = false; $('sheet').scrollTo(0, 0); };
 $('add').onclick = () => { $('sheet').close(); meet(); };
 $('del').onclick = () => {
-  if (!confirm(`წავშალო „${st.name}“?`)) return;
+  if (!confirm(`წავშალო „${label(plants, sel)}“?`)) return;
   plants.splice(sel, 1); sel = Math.min(sel, plants.length - 1); save(); $('sheet').close(); shown = ''; render(); tell().catch(console.error);
 };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').close(); };
 $('saveSheet').onclick = async () => {
-  const p = plants[sel], k = kindOf('k2'), n = $('name2').value.trim(), old = KINDS[p.kind].name, others = plants.filter(x => x !== p).map(x => x.name);
-  p.name = !n || (n === p.name && k !== p.kind && n.startsWith(old)) ? free(k, others) : n; p.kind = k; save(); render(); // სახეობასთან ერთად საწყისი სახელიც იცვლება
+  const p = plants[sel], k = kindOf('k2');
+  if (k !== p.kind) { p.kind = k; save(); shown = ''; } render();
   try { await tell(); } catch { $('last').textContent = NET; }
 };
 const test = async m => { $('sheet').close(); try { update(await post('/api/demo/set', { code: dev.code, moisture: m })); } catch { $('last').textContent = NET; } };

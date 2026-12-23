@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { KINDS } from '../docs/lines.js';
+import { LOOK, paints, tools } from './plants.js';
 
 const { sin, cos, PI, min, max, random, sqrt, asin, exp } = Math;
 const C = h => new THREE.Color(h);
@@ -58,8 +60,8 @@ const WALLTEX = {
 const zTex = (ch = 'z') => canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.font = '900 104px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 58); });
 
 /* ---------- გეომეტრია ---------- */
-function leafGeo(len, wid, bend, cup, pointy = .8) {
-  const g = new THREE.PlaneGeometry(1, 1, 8, 14), p = g.attributes.position;
+function leafGeo(len, wid, bend, cup, pointy = .8, sx = 8, sy = 14) {
+  const g = new THREE.PlaneGeometry(1, 1, sx, sy), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) * 2, t = p.getY(i) + .5;
     const w = wid * .5 * Math.pow(sin(PI * Math.pow(t, pointy)), .8) + .004;
@@ -130,7 +132,7 @@ export function createScene(canvas, { calm = false } = {}) {
   { const P = []; const n = 17; for (let i = 0; i < n; i++) { const t = i / (n - 1), L = AH - 1.1, arc = PI * AW, tot = 2 * L + arc, d = t * tot, r = AW + .13; let x, y; if (d < L) { x = -r; y = 1.1 + d; } else if (d < L + arc) { const a = PI - (d - L) / arc * PI; x = cos(a) * r; y = AH + sin(a) * r; } else { x = r; y = AH - (d - L - arc); } P.push(new THREE.Vector3(x, y, -1.68)); const b = mesh(smallSph, bulbM[i % 4], lights, x, y - .1, -1.62, false); b.scale.set(.075, .105, .075); }
     mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 90, .014, 6), std('#2b5a40'), lights, 0, 0, 0, false); }
 
-  const POTS = { leafy: '#ee7b48', flower: '#5a93e6', cactus: '#f6b52e', snake: '#f3ece0', aloe: '#e9785f', orchid: '#a88be8', rose: '#f3ece0', tulip: '#45b58b' };
+  const PT = paints({ canvasTex, leafTex, dot }), geos = {};
   const prof = [[0, 0], [.58, 0], [.66, .04], [.7, .12], [.92, 1.12], [1.02, 1.14], [1.07, 1.2], [1.08, 1.42], [1.04, 1.5], [.96, 1.5], [.92, 1.44], [.9, 1.3]].map(p => new THREE.Vector2(...p));
   const potG = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(70), 56);
   { const p = potG.attributes.position, uv = potG.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, clamp(p.getY(i) / 1.5)); }
@@ -172,7 +174,7 @@ export function createScene(canvas, { calm = false } = {}) {
     orchid: () => [leafTex('#1f7a48', '#3da863', '#6fc98a'), leafTex('#2a8d53', '#55bb74', '#8fdc9f'), petTex('#c02f93', '#ee8fd2', '#fff2fb')],
     rose: () => [leafTex('#1c6b40', '#2f9455', '#74c58b'), leafTex('#247a49', '#3fa964', '#8bd49d'), petTex('#a80f2f', '#e02a4b', '#ff6f84')],
     tulip: () => [leafTex('#2c8f5c', '#5dbb7c', '#9adbb0'), leafTex('#3a9d68', '#74c98e', '#b0e6c0'), petTex('#ffc93f', '#ff6a3d', '#f0353f')],
-  }, ktex = {}, KTEX = k => ktex[k] ||= KT[KT[k] ? k : 'leafy']();
+  }, ktex = {}, KTEX = k => ktex[k] ||= LOOK[k] ? LOOK[k][0](PT) : KT[KT[k] ? k : 'leafy']();
   /* სკინები: ფოთლების, ღეროსა და კაქტუსის ფერი */
   const starLeaf = (a, b, c) => canvasTex(256, 256, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, a); l.addColorStop(.5, b); l.addColorStop(1, c); g.fillStyle = l; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, h); g.lineTo(w / 2, 14); g.stroke(); g.lineWidth = 2.5; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const y = h * (.9 - i * .14); g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + s * 50, y - 18, w / 2 + s * 112, y - 62); g.stroke(); } g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) i % 5 ? dot(g, rnd(0, w), rnd(0, h), rnd(1, 3)) : star5(g, rnd(20, w - 20), rnd(10, h - 10), rnd(6, 11)); });
   const SKIN = {
@@ -184,10 +186,12 @@ export function createScene(canvas, { calm = false } = {}) {
   const blobG = new THREE.PlaneGeometry(3.6, 3), ringG = new THREE.RingGeometry(.86, 1.02, 48), markM = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: .9, depthWrite: false });
   const globalSel = () => st.sel;
 
+  const inv = new THREE.Matrix4(), mj = new THREE.Matrix4(), ml = new THREE.Matrix4(), stemG = new THREE.CylinderGeometry(.92, 1, 1.05, 9); stemG.translate(0, .5, 0);
+  const bq = new THREE.Group(), bo = new THREE.Object3D(); bq.add(bo);
   /* ერთი მცენარე თავისი ქოთნით, სახით და მოძრაობით */
   function makePot() {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const potM = new THREE.MeshPhysicalMaterial({ color: POTS.leafy, roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
+  const potM = new THREE.MeshPhysicalMaterial({ color: "#ee7b48", roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
   const shell = new THREE.Group(); body.add(shell);
   const soilM = std('#4a2c1d', { roughness: 1 }); const soil = mesh(sph, soilM, body, 0, 1.3, 0); soil.scale.set(.93, .14, .93);
   for (let i = 0; i < 16; i++) { const a = rnd(0, 7), r = rnd(.35, .82), s = rnd(.03, .07); mesh(smallSph, soilM, body, cos(a) * r, 1.41 - r * r * .06, sin(a) * r, false).scale.set(s, s * .7, s); }
@@ -212,10 +216,15 @@ export function createScene(canvas, { calm = false } = {}) {
   const lm = () => { const m = std('#fff', { map: KTEX('leafy')[0], side: THREE.DoubleSide, roughness: .48 }); m.userData.base = C('#ffffff'); return m; };
   const leafA = lm(), leafB = lm(), petalM = lm(), blades = [];
   const cactM = std('#49b06a', { roughness: .65 }); cactM.userData.base = C('#49b06a');
-  const chains = [];
-  function chain(parent, { n = 6, len = 1.2, r = .045, yaw = 0, tilt = .1, bend = .06, droop = .2, phase = 0 }) {
+  const chains = [], solids = [];
+  /* ფოთლები და ღეროები ერთ ნახაზში იკრიბება: batch: [სახსარი, გეომეტრია, მასალა, მატრიცები] */
+  let batch = [];
+  const bake = g => { const by = new Map(), list = g.userData.batch = []; for (const [par, geo, m, mats] of batch) { const key = geo.uuid + m.uuid; if (!by.has(key)) by.set(key, { geo, m, n: 0, parts: [] }); const b = by.get(key); b.parts.push([par, mats]); b.n += mats.length; }
+    for (const { geo, m, n, parts } of by.values()) { const I = new THREE.InstancedMesh(geo, m, n); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; g.add(I); list.push([I, parts]); } batch = []; };
+  const settle = g => { g.updateWorldMatrix(true, true); inv.copy(g.matrixWorld).invert(); for (const [I, parts] of g.userData.batch) { let i = 0; const a = I.instanceMatrix.array; for (const [par, mats] of parts) { mj.multiplyMatrices(inv, par.matrixWorld); for (const m of mats) ml.multiplyMatrices(mj, m).toArray(a, 16 * i++); } I.instanceMatrix.needsUpdate = true; } };
+  function chain(parent, { n = 6, len = 1.2, r = .045, yaw = 0, tilt = .1, bend = .06, droop = .2, phase = 0, mat = null }) {
     const base = new THREE.Group(); base.rotation.y = yaw; parent.add(base); let cur = base; const J = [], seg = len / n;
-    for (let i = 0; i < n; i++) { const j = new THREE.Group(); if (i) j.position.y = seg; cur.add(j); const rr = r * (1 - i / n * .45); mesh(new THREE.CapsuleGeometry(rr, seg, 4, 10), stemM, j, 0, seg / 2); J.push(j); cur = j; }
+    for (let i = 0; i < n; i++) { const j = new THREE.Group(); if (i) j.position.y = seg; cur.add(j); const rr = r * (1 - i / n * .45); batch.push([j, stemG, mat || stemM, [new THREE.Matrix4().makeScale(rr, seg, rr)]]); J.push(j); cur = j; }
     const tip = new THREE.Group(); tip.position.y = seg; cur.add(tip); const c = { J, tip, tilt, bend, droop, phase }; chains.push(c); return c;
   }
   const BUILD = {}, PLANTS = {};
@@ -250,7 +259,7 @@ export function createScene(canvas, { calm = false } = {}) {
   BUILD.tulip = g => { const pe = leafGeo(.62, .46, -.95, .34, .72), lf = leafGeo(1.35, .36, .5, .4, .5);
     [[0, 1.85, .02, 1.1], [1.6, 1.5, .22, .95], [-1.6, 1.55, .22, .95], [2.7, 1.7, .16, .95], [.5, 1.15, .3, .85]].forEach(([yaw, len, tilt, sc], i) => { const c = chain(g, { n: 6, len, r: .045, yaw, tilt, bend: .02, droop: .2, phase: i * 1.6 }), h = new THREE.Group(); h.scale.setScalar(sc); c.tip.add(h); for (let k = 0; k < 6; k++) { const a = new THREE.Group(); a.rotation.y = k * PI / 3; const p = mesh(pe, petalM, a, 0, 0, k % 2 ? .05 : .03); p.rotation.x = k % 2 ? .52 : .44; h.add(a); } });
     [.7, 2.3, 3.9, 5.3].forEach((y, i) => blade(g, lf, i % 2 ? leafA : leafB, y, .3, .2, .95, .5)); };
-  const plantOf = k => { if (!PLANTS[k]) { const g = PLANTS[k] = new THREE.Group(); BUILD[k](g); g.position.y = 1.36; g.visible = false; body.add(g); } return PLANTS[k]; };
+  let kit; const plantOf = k => { if (!PLANTS[k]) { const g = PLANTS[k] = new THREE.Group(); if (LOOK[k]) LOOK[k][1](g, kit ||= tools({ mesh, std, leafGeo, chain, blades, solids, A: leafA, B: leafB, P: petalM, stemM, cactM, sph, smallSph, geos, push: (...a) => batch.push(a) })); else BUILD[k](g); bake(g); g.position.y = 1.36; g.visible = false; body.add(g); } return PLANTS[k]; };
 
   /* ამ მცენარის მდგომარეობა */
   const st = { kind: 'leafy', mood: 'ok', droop: 0 }, cur = { droop: 0, yaw: 0, yawV: 0, yawG: 0, vel: 0, lag: 0, lagV: 0, sq: 0, sqV: 0, hop: 0 }, pos = new THREE.Vector3(), goalP = new THREE.Vector3(), t0 = rnd(0, 9);
@@ -274,7 +283,7 @@ export function createScene(canvas, { calm = false } = {}) {
     set(n, wet) {
       const nk = n.kind !== st.kind || fresh; if (nk) { st.kind = n.kind; plantOf(n.kind); for (const k in PLANTS) PLANTS[k].visible = k === n.kind; if (!fresh) { cur.sqV = 5; emit('star', 6, pos); } }
       const sp = n.shape || 'classic', ns = sp !== shapeId; if (ns) { shape(sp); if (!fresh) { cur.sqV = 6; emit('star', 6, pos); } }
-      const pc = n.pot || POTS[n.kind]; if (pc !== potId) { const flat = !POTTEX[pc] && !POTTEX[potId]; potId = pc; potGoal = paintPot(potM, pc); if (fresh || !flat) potM.color.set(potGoal); if (!fresh) cur.sqV = 4; }
+      const pc = n.pot || KINDS[n.kind].pot; if (pc !== potId) { const flat = !POTTEX[pc] && !POTTEX[potId]; potId = pc; potGoal = paintPot(potM, pc); if (fresh || !flat) potM.color.set(potGoal); if (!fresh) cur.sqV = 4; }
       const sk = n.skin || ''; if (sk !== skinId || nk) { const ch = sk !== skinId; dress(sk); if (ch) { if (fx) root.remove(fx); fx = FX[sk] ? FX[sk]() : null; if (fx) root.add(fx); if (!fresh) { cur.sqV = 5; emit('conf', 26, pos); } } }
       if (n.mood !== st.mood || fresh || ns) setFace(n.mood);
       if (n.droop < st.droop && wet) holdDroop = 1.5;
@@ -286,12 +295,14 @@ export function createScene(canvas, { calm = false } = {}) {
     if (holdDroop > 0) holdDroop -= dt; else cur.droop += (st.droop - cur.droop) * (first ? 1 : 1 - exp(-dt * 1.7));
     const dr = cur.droop; stemM.color.copy(stemC).lerp(dryStem, dr * .8); for (const m of [leafA, leafB, petalM, cactM]) m.color.copy(m.userData.base).lerp(dry, dr * .85); if (skin?.hue) for (const m of [leafA, leafB, petalM]) m.userData.base.setHSL(t * .05 * (amp || 0) % 1, .75, .84); if (skin?.glow) for (const m of [leafA, leafB, petalM, cactM]) m.emissiveIntensity = skin.glow * (n ? 1.25 : 1) * (1 - dr * .85); if (potM.emissiveMap) potM.emissiveIntensity = POTTEX[potId].glow * (n ? 1.6 : 1) * (1 - gloom * .7); soilM.color.set('#4a2c1d').lerp(C('#b98f66'), dr * .85);
     const pep = beat && st.mood !== 'sleep' ? 2.4 : st.mood === 'happy' ? 1.7 : st.mood === 'sleep' ? .5 : 1;
-    for (const c of chains) { c.J.forEach((j, i) => { j.rotation.x = (i ? c.bend : c.tilt) + dr * c.droop * (i ? 1 : .6) + sin(t * 1.3 * pep + c.phase + i * .45) * .012 * pep * amp; j.rotation.z = cos(t * 1.05 * pep + c.phase + i * .4) * .014 * pep * amp + cur.lag; });
-      if (c.leaf) c.leaf.rotation.x = .1 + dr * c.leafDroop + sin(t * 1.6 + c.phase) * .05 * amp;
-      if (c.head) { c.head.rotation.set(.0 - .1 + dr * 1.25 + sin(t * 1.1 + c.phase) * .05 * amp, c.headYaw, sin(t * .9 + c.phase) * .06 * amp, 'YXZ'); c.side?.forEach((l, i) => { l.rotation.x = .85 + dr * 1.05 + sin(t * 1.5 + i) * .05 * amp; }); } }
-    for (const b of blades) b.l.rotation.x = b.tilt + dr * b.dr + sin(t * 1.4 * pep + b.ph) * .03 * amp + cur.lag * .3;
-    const cg = PLANTS.cactus; if (cg) { cg.scale.set(1 - dr * .16 + sin(t * 1.7) * .008 * amp, 1 - dr * .1, 1 - dr * .16); cg.rotation.z = dr * .16 + sin(t * 1.1) * .018 * amp; }
+    for (const c of chains) { c.J.forEach((j, i) => { j.rotation.x = (i ? (i > c.stop ? .03 : c.bend) : c.tilt) + dr * c.droop * (i ? 1 : .6) + sin(t * 1.3 * pep + c.phase + i * .45) * .012 * pep * amp; j.rotation.z = cos(t * 1.05 * pep + c.phase + i * .4) * .014 * pep * amp + cur.lag; });
+      if (c.leaf) c.leaf.rotation.x = (c.lt ?? .1) + dr * c.leafDroop + sin(t * 1.6 + c.phase) * .05 * amp;
+      if (c.head) { c.head.rotation.set((c.hx ?? -.1) + dr * 1.25 + sin(t * 1.1 + c.phase) * .05 * amp, c.headYaw, sin(t * .9 + c.phase) * .06 * amp, 'YXZ'); c.side?.forEach((l, i) => { l.rotation.x = .85 + dr * 1.05 + sin(t * 1.5 + i) * .05 * amp; }); } }
+    for (const b of blades) { const a = b.tilt + dr * b.dr + sin(t * 1.4 * pep + b.ph) * .03 * amp + cur.lag * .3;
+      if (b.l) b.l.rotation.x = a; else if (b.sway) b.sway.rotation.z = sin(t * 1.2 * pep + b.ph) * .03 * amp + dr * .12 + cur.lag; else if (Math.abs(a - (b.was ?? 9)) > .002) { b.was = a; b.list.forEach(([, yaw, r, up, , s], i) => { bq.rotation.y = yaw; bo.position.set(0, up, r); bo.rotation.x = a; bo.scale.setScalar(s); bq.updateMatrixWorld(true); b.I.setMatrixAt(i, bo.matrixWorld); }); b.I.instanceMatrix.needsUpdate = true; } }
+    for (const cg of [PLANTS.cactus, ...solids]) if (cg) { cg.scale.set(1 - dr * .16 + sin(t * 1.7) * .008 * amp, 1 - dr * .1, 1 - dr * .16); cg.rotation.z = dr * .16 + sin(t * 1.1) * .018 * amp; }
 
+    settle(PLANTS[st.kind]);
     /* ქოთნის მოძრაობა */
     potM.color.lerp(G(potGoal), 1 - exp(-dt * 5));
     if (!act && !beat && amp && st.mood !== 'sleep' && t > nextIdle) { nextIdle = t + rnd(5, 10); go(st.mood === 'thirsty' ? 'sigh' : ['wiggle', 'hop', 'peek', 'peek'][random() * 4 | 0], st.mood === 'thirsty' ? 1.6 : 1.1); }
@@ -455,6 +466,7 @@ export function createScene(canvas, { calm = false } = {}) {
     const N = 220, { s, cam: c } = TS; let o;
     if (slot === 'pot') { const m = new THREE.MeshPhysicalMaterial({ roughness: .38, clearcoat: .5, clearcoatRoughness: .3 }); m.color.set(paintPot(m, id)); o = new THREE.Mesh(potG, m); c.position.set(0, 2.2, 5.4); c.lookAt(0, .74, 0); }
     else if (slot === 'shape') { const p = makePot(); p.set({ kind: 'leafy', mood: 'ok', droop: 0, pot: '#ee7b48', shape: id }); p.empty(); o = p.root; const sx = id === 'cup' ? .2 : 0; c.position.set(sx, 2.1, id === 'cup' ? 6.6 : 5.7); c.lookAt(sx, .74, 0); }
+    else if (slot === 'kind') { const p = makePot(); p.set({ kind: id, mood: 'happy', droop: 0, ...kind }); p.frame(0, 2, false, -1); o = p.root; c.position.set(0, 3.1, 10.6); c.lookAt(0, 1.98, 0); }
     else if (slot === 'skin') { const p = makePot(); p.set({ kind: kind || 'leafy', mood: 'happy', droop: 0, pot: '#fff1de', skin: id }); p.frame(0, 2, false, -1); o = p.root; c.position.set(0, 3.1, 10.6); c.lookAt(0, 2.15, 0); }
     else if (slot === 'fx') { o = FX[id](); o.userData.tick(1); o.visible = true; c.position.set(0, 2.9, 7.6); c.lookAt(0, 2.85, 0); }
     else { const g = new THREE.PlaneGeometry(3, 3); g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 1.7; }); o = new THREE.Mesh(g, std('#9ccbd4', { map: tex(WALLTEX, id), roughness: .95 })); c.position.set(0, 0, 4); c.lookAt(0, 0, 0); }

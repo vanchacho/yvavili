@@ -1,6 +1,6 @@
 // ESP32-ის გაზომვა:  POST /api/reading  {"code":"7K29QM","secret":"<მინ. 16 სიმბოლო>","moisture":42}
 // კოდსა და secret-ს ESP32 თვითონ ქმნის და ინახავს. პირველი გაზომვა მოწყობილობას არეგისტრირებს.
-import { KINDS, GROUP, isNight, linesFor, pick } from '../docs/lines.js';
+import { KINDS, GROUP, TITLE, isNight, linesFor, pick } from '../docs/lines.js';
 import { newKeys, send } from './push.js';
 
 const SITE = 'https://vanchacho.github.io';
@@ -52,7 +52,7 @@ async function check(db, code) {
   // ველს ვიკავებთ, რომ პარალელურმა შემოწმებამ იგივე ორჯერ არ გაგზავნოს
   const [mood, col] = what, val = col === 'thanks' ? 0 : Date.now();
   if (!(await db.prepare(`UPDATE devices SET ${col} = ? WHERE code = ? AND ${col} = ?`).bind(val, code, d[col]).run()).meta.changes) return;
-  const k = await keys(db), text = JSON.stringify({ title: d.name || KINDS[d.kind].name, body: pick(linesFor(mood, d.kind, d.name === GROUP)) });
+  const k = await keys(db), text = JSON.stringify({ title: TITLE, body: pick(linesFor(mood, d.kind, d.name === GROUP)) });
   await Promise.all(results.map(async s => {
     try {
       const r = await send(s, text, k, SITE + '/yvavili/');

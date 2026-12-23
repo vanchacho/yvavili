@@ -1,4 +1,4 @@
-const C = 'yvavili-10', SHELL = ['./', 'style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'scene3d.js', 'font.woff2', 'icon-192.png', 'manifest.webmanifest'];
+const C = 'yvavili-11', SHELL = ['./', 'style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'scene3d.js', 'font.woff2', 'icon-192.png', 'plants.webp', 'manifest.webmanifest'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('yvavili-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -12,9 +12,9 @@ self.addEventListener('fetch', e => {
     return net;
   })());
 });
-const notify = d => self.registration.showNotification(d.title, { body: d.body, icon: 'icon-192.png', tag: 'plant-' + d.title, renotify: true });
+const notify = d => self.registration.showNotification(d.title, { body: d.body, icon: 'icon-192.png', tag: 'garden', renotify: true });
 self.addEventListener('push', e => {
-  let d = { title: 'ყვავილები', body: '' }; try { d = e.data.json(); } catch {}
+  let d = { title: 'Your Garden', body: '' }; try { d = e.data.json(); } catch {}
   e.waitUntil(notify(d));
 });
 // სატესტო რეჟიმი სერვერის გარეშე
