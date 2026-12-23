@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=28","./quiz.js":"./quiz.js?v=28","./questions.js":"./questions.js?v=28","./shop.js":"./shop.js?v=28","./map.js":"./map.js?v=28","./music.js":"./music.js?v=28","./care.js":"./care.js?v=28","./calendar.js":"./calendar.js?v=28","./sync.js":"./sync.js?v=28","./tour.js":"./tour.js?v=28","./scene3d.js":"./scene3d.js?v=28"}}</script>
-<link rel="stylesheet" href="style.css?v=28">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=29","./quiz.js":"./quiz.js?v=29","./questions.js":"./questions.js?v=29","./shop.js":"./shop.js?v=29","./map.js":"./map.js?v=29","./music.js":"./music.js?v=29","./care.js":"./care.js?v=29","./calendar.js":"./calendar.js?v=29","./sync.js":"./sync.js?v=29","./tour.js":"./tour.js?v=29","./scene3d.js":"./scene3d.js?v=29"}}</script>
+<link rel="stylesheet" href="style.css?v=29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Your Garden">
 <meta name="theme-color" content="#bfe3ea">
@@ -129,21 +129,21 @@
 
 <dialog id="sheet" aria-label="პარამეტრები">
   <form method="dialog">
+    <div class="test" id="tests" hidden>
+      <button type="button" class="btn" id="tAll">ყველაფრის გახსნა</button>
+      <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 8 წამში მოვა, შეგიძლია აპი დახურო.</span>
+      <div class="two">
+        <button type="button" class="btn alt" id="tDry">გამოშრობა</button>
+        <button type="button" class="btn alt" id="tWater">მორწყვა</button>
+      </div>
+      <button type="button" class="btn alt" id="tNight">დაძინება</button>
+    </div>
     <div class="chips" id="chips1"></div>
     <details id="swap"><summary><span id="nowKind"></span><b>შეცვლა</b></summary>
     <label class="find"><input id="find2" type="search" placeholder="მოძებნე მცენარე" aria-label="მოძებნე მცენარე" autocomplete="off" enterkeyhint="search"></label>
     <fieldset class="kinds" data-kinds="k2" aria-label="მცენარე"></fieldset></details>
     <fieldset class="pots"><legend>ქოთნის ფერი</legend><div id="pots"></div></fieldset>
     <fieldset class="pots"><legend>კედლის ფერი</legend><div id="walls"></div></fieldset>
-    <div class="test" id="tests" hidden>
-      <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 8 წამში მოვა, შეგიძლია აპი დახურო.</span>
-      <div class="two">
-        <button type="button" class="btn alt" id="tDry">გამოშრობა</button>
-        <button type="button" class="btn alt" id="tWater">მორწყვა</button>
-      </div>
-      <button type="button" class="btn" id="tAll">ყველაფრის გახსნა</button>
-      <button type="button" class="btn alt" id="tNight">დაძინება</button>
-    </div>
     <button class="btn" id="saveSheet" value="save">მზადაა</button>
     <div class="two"><button type="button" class="btn alt" id="add">მცენარის დამატება</button>
     <button type="button" class="btn alt" id="del">მცენარის წაშლა</button></div>
@@ -168,6 +168,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>

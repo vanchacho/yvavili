@@ -481,7 +481,7 @@ function sheet() {
   chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('ver').textContent = 'ვერსია ' + VER; $('myCode').hidden = !SERVER; $('myCode').querySelector('b').textContent = dev.code; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
-$('gear').onclick = () => { sheet(); $('sheet').showModal(); };
+$('gear').onclick = () => { sheet(); $('sheet').showModal(); $('sheet').scrollTo(0, 0); };
 document.querySelector('[data-kinds=k2]').onchange = () => { const k = kindOf('k2'); $('nowKind').innerHTML = pic(k) + `<span>${KINDS[k].type}</span>`; $('swap').open = false; $('sheet').scrollTo(0, 0); };
 $('add').onclick = () => { $('sheet').close(); meet(); };
 $('del').onclick = () => {
