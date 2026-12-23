@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=17","./quiz.js":"./quiz.js?v=17","./questions.js":"./questions.js?v=17","./shop.js":"./shop.js?v=17","./map.js":"./map.js?v=17","./music.js":"./music.js?v=17","./tour.js":"./tour.js?v=17","./scene3d.js":"./scene3d.js?v=17"}}</script>
-<link rel="stylesheet" href="style.css?v=17">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=18","./quiz.js":"./quiz.js?v=18","./questions.js":"./questions.js?v=18","./shop.js":"./shop.js?v=18","./map.js":"./map.js?v=18","./music.js":"./music.js?v=18","./tour.js":"./tour.js?v=18","./scene3d.js":"./scene3d.js?v=18"}}</script>
+<link rel="stylesheet" href="style.css?v=18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Your Garden">
 <meta name="theme-color" content="#bfe3ea">
@@ -99,14 +99,16 @@
   <div class="talk"><p id="bubble" aria-live="polite"></p></div>
   <div class="panel" id="panel">
     <div class="soil3" id="soil" role="group" aria-label="მიწა"><span data-s="dry">მშრალი</span><span data-s="ok">ნორმალური</span><span data-s="wet">სველი</span></div>
-    <p class="soft" id="last"></p>
-    <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
-    <div class="acts">
+        <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
+    <div class="acts"><p class="soft" id="last"></p>
       <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
       <button class="icon" id="photo" aria-label="ფოტო"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
       <button class="icon" id="shopBtn" aria-label="მაღაზია" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg></button>
-      <button class="btn" id="quizBtn"><svg id="lock" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" hidden><rect x="2" y="9" width="14" height="9.5" rx="2.5" fill="currentColor"/><path d="M5 9V6a4 4 0 0 1 8 0v3"/></svg><span>ქვიზი</span></button>
     </div>
+    <button class="event" id="quizBtn"><i class="shine" aria-hidden="true"></i>
+      <svg class="gifty" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="20" ry="3.500" fill="#7a2d10" opacity=".28"/><g class="box"><rect x="13" y="31" width="38" height="26" rx="5" fill="#1f7a5a"/><rect x="27.500" y="31" width="9" height="26" fill="#ffe08a"/></g><g class="lid"><path d="M32 22C24 6 10 12 17 20c3 3 9 3 15 2Zm0 0C40 6 54 12 47 20c-3 3-9 3-15 2Z" fill="#ffe08a"/><rect x="9" y="21" width="46" height="12" rx="4.500" fill="#2b9a70"/><rect x="27.500" y="21" width="9" height="12" fill="#fff0bd"/></g><g class="spark" fill="#fff"><path d="M8 6l1.800 4.200L14 12l-4.200 1.800L8 18l-1.800-4.200L2 12l4.200-1.800Z"/><path d="M57 2l1.300 3.200L61.500 6.500l-3.200 1.300L57 11l-1.300-3.200-3.200-1.300 3.200-1.300Z"/><path d="M59 40l1.200 2.800L63 44l-2.800 1.200L59 48l-1.200-2.800L55 44l2.800-1.200Z"/></g></svg>
+      <span class="ev"><em>ივენთი</em><b>ქვიზი</b><small id="evSub"></small></span>
+      <span class="evgo" aria-hidden="true"><svg id="lock" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2.4" hidden><rect x="2" y="9" width="14" height="9.5" rx="2.5" fill="currentColor"/><path d="M5 9V6a4 4 0 0 1 8 0v3"/></svg><svg class="play" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3.200a1.500 1.500 0 0 1 2.300-1.300l9.500 6.800a1.500 1.500 0 0 1 0 2.600l-9.500 6.800A1.500 1.500 0 0 1 5 16.800Z"/></svg></span></button>
   </div>
   <section class="panel" id="quiz" aria-label="ქვიზი" hidden>
     <div class="row"><strong id="lvl"></strong><span class="dots" id="dots" role="img"></span><button class="x" id="quizX" aria-label="ქვიზის დახურვა"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
@@ -132,6 +134,7 @@
     <label class="find"><input id="find2" type="search" placeholder="მოძებნე მცენარე" aria-label="მოძებნე მცენარე" autocomplete="off" enterkeyhint="search"></label>
     <fieldset class="kinds" data-kinds="k2" aria-label="მცენარე"></fieldset></details>
     <fieldset class="pots"><legend>ქოთნის ფერი</legend><div id="pots"></div></fieldset>
+    <fieldset class="pots"><legend>კედლის ფერი</legend><div id="walls"></div></fieldset>
     <div class="test" id="tests" hidden>
       <span class="soft" id="testNote">ტესტი. შეტყობინება დაახლოებით 8 წამში მოვა, შეგიძლია აპი დახურო.</span>
       <div class="two">
@@ -162,6 +165,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=17"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

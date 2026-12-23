@@ -178,10 +178,12 @@ function render() {
   const pot = POTBASE[st.pot] || st.pot || KINDS[st.kind].pot;
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
+  { const got = load('gifts', '[]'), g = three && GIFTS.find(g => !got.includes(g[0])), n = g ? g[0] - load('best', '[]').slice(0, g[0]).filter(x => x >= PASS).length : 0; $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : n > 0 ? `საჩუქრამდე ${n} ლეველი` : 'მოაგროვე ფოთლები'; }
+  { const c = localStorage.wallc; if (c && !dry()) body.style.setProperty('--wall', t === 'night' ? `color-mix(in srgb,${c} 38%,#101a40)` : c); else body.style.removeProperty('--wall'); }
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
   if (playing && (playing.night !== night() || dry())) quiet();
-  three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, fx: localStorage.fx, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
+  three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, wallc: localStorage.wallc, fx: localStorage.fx, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
   $('title').textContent = label(plants, sel);
   const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
   for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
@@ -434,8 +436,13 @@ function pots() {
   const pot = st.pot || KINDS[st.kind].pot;
   $('pots').replaceChildren(...POTS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pot'; b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === pot); b.onclick = () => { wear('pot', c); pots(); render(); }; return b; }));
 }
+// კედლის ფერი საერთოა ყველა მცენარისთვის. პირველი: დღის დროის მიხედვით იცვლება
+const WALLS = [['', 'დღის მიხედვით'], ['#f3e7d3', 'კრემისფერი'], ['#ffd98a', 'ყვითელი'], ['#ffb38a', 'ატმისფერი'], ['#f7a8b8', 'ვარდისფერი'], ['#c9b2ee', 'იისფერი'], ['#8fc1f0', 'ცისფერი'], ['#86d6c6', 'პიტნისფერი'], ['#a9cf8b', 'მწვანე'], ['#d98d73', 'აგურისფერი'], ['#b9c0c4', 'ნაცრისფერი']];
+function walls() {
+  $('walls').replaceChildren(...WALLS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = c ? 'pot' : 'pot auto'; if (c) b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === (localStorage.wallc || '')); b.onclick = () => { wear('wallc', c); walls(); render(); }; return b; }));
+}
 function sheet() {
-  chips('chips1', sheet); pots(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
+  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
 $('gear').onclick = () => { sheet(); $('sheet').showModal(); };

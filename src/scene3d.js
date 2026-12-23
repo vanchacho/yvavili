@@ -373,6 +373,7 @@ export function createScene(canvas, { calm = false } = {}) {
   /* ---------- მდგომარეობა ---------- */
   const st = { time: 'day', festive: false, sel: 0, wall: undefined, fx: undefined }, cur = { bot: 220, top: 170, w: 3.45, h: 4.75, rs: 1 };
   let gloom = 0, gloomy = false, beat = null, wt = -1, first = true, W = 1, Hh = 1, botGoal = 220, topGoal = 170, look = { x: 0, y: 0 }, lookG = { x: 0, y: 0 }, drag = null;
+  let wallC = null; const wallT = C('#fff'), WALLK = { morning: [.9, 1, 1.12], day: [.85, .85, .85], evening: [.8, 1.25, 1.35], night: [.07, .1, .28] }; for (const q in WALLK) WALLK[q] = new THREE.Color(...WALLK[q]); // განათების ელფერს აბალანსებს, რომ არჩეული ფერი დარჩეს
   const col = { wall: C('#fff'), wood: C('#fff'), hill: C('#fff') };
   const SHELF = 4.5, pots = []; let count = 0;
   // რამდენი მცენარეც არის: 3-მდე ერთ რიგში, მეტი ორ თაროზე
@@ -383,6 +384,7 @@ export function createScene(canvas, { calm = false } = {}) {
     while (pots.length > n.plants.length) S.remove(pots.pop().root);
     while (pots.length < n.plants.length) { const p = makePot(); S.add(p.root); pots.push(p); }
     if (n.fx !== st.fx) useFx(n.fx);
+    if (n.wallc !== st.wallc) { st.wallc = n.wallc; wallC = n.wallc ? C(n.wallc) : null; }
     if (n.wall !== st.wall) { wallM.map = WALLTEX[n.wall] ? tex(WALLTEX, n.wall) : null; wallM.needsUpdate = true; }
     if (n.sel !== st.sel && !first) pots[n.sel]?.pick();
     n.plants.forEach((p, i) => { pots[i].set(p, wt >= 0); const [x, y] = spot(i, pots.length); pots[i].goal(x, y); });
@@ -415,7 +417,7 @@ export function createScene(canvas, { calm = false } = {}) {
   function frame(dt, t) {
     const heavy = pots.length > 2; R.shadowMap.autoUpdate = !heavy; if (heavy && !(odd++ % 3)) R.shadowMap.needsUpdate = true; // ბევრ მცენარეზე ჩრდილი იშვიათად ახლდება
     const k = first ? 1 : 1 - exp(-dt * 2.2), P = TIMES[st.time], n = st.time === 'night'; gloom = clamp(max(0, ...pots.map(p => p.droop())) * 1.8);
-    col.wall.lerp(G(P.wall), k); wallM.color.copy(col.wall); col.wood.lerp(G(P.wood), k); woodM.color.copy(col.wood); frontM.color.copy(col.wood).multiplyScalar(.72);
+    col.wall.lerp(G(wallC ? wallT.copy(wallC).multiply(WALLK[st.time]) : P.wall), wallC ? min(1, k * 2.5) : k); wallM.color.copy(col.wall); col.wood.lerp(G(P.wood), k); woodM.color.copy(col.wood); frontM.color.copy(col.wood).multiplyScalar(.72);
     skyU.a.value.lerp(G(P.top), k); skyU.b.value.lerp(G(P.bot), k);
     const hc = G(P.hill); if (st.festive) hc.lerp(snowC, n ? .3 : .85); hillM.color.lerp(hc, k); hillM2.color.copy(hillM.color).multiplyScalar(.9); treeM.color.copy(C('#3f8f62')).lerp(hillM.color, n ? .75 : .25);
     hemi.color.lerp(G(P.hemi), k); hemi.groundColor.lerp(G(P.gnd), k); hemi.intensity += (P.hi * (1 - .15 * gloom) - hemi.intensity) * k; key.color.lerp(G(P.key), k); key.intensity += (P.ki * (1 - .55 * gloom) - key.intensity) * k; S.environmentIntensity += (P.env - S.environmentIntensity) * k; lamp.intensity += ((n ? 11 * cur.rs ** 1.6 : 0) - lamp.intensity) * k; frameM.color.lerp(C(n ? '#8c9ad6' : '#ffffff'), k);
