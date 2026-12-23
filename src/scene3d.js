@@ -29,6 +29,29 @@ const woodTex = () => canvasTex(512, 256, (g, w, h) => {
   for (let i = 0; i < 60; i++) { const y = random() * h; g.strokeStyle = `rgba(90,45,20,${rnd(.04, .16)})`; g.lineWidth = rnd(1, 4); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + rnd(-9, 9), w * .6, y + rnd(-9, 9), w, y); g.stroke(); }
 });
 const glowTex = () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+/* ---------- მაღაზია: ქოთნები და შპალერი ---------- */
+const star5 = (g, x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? r * .45 : r, a = -PI / 2 + i * PI / 5; g[i ? 'lineTo' : 'moveTo'](x + cos(a) * q, y + sin(a) * q); } g.fill(); };
+const leafDraw = (g, x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, r); g.quadraticCurveTo(-r, 0, 0, -r); g.quadraticCurveTo(r, 0, 0, r); g.fill(); g.restore(); };
+const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+// ტექსტურა ქოთნის გარშემო ეხვევა; ზედა მეოთხედი კიდეა
+const potPaint = (base, rim, draw) => () => canvasTex(1024, 288, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); draw(g, w, h); if (rim) { g.fillStyle = rim; g.fillRect(0, 0, w, 72); } });
+const POTTEX = {
+  dots: { tex: potPaint('#f07f98', '#fff3e2', (g, w) => { g.fillStyle = '#fff3e2'; for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) dot(g, (i + (r % 2) / 2) * w / 16 + 1, 100 + r * 52, 12); }) },
+  stripes: { tex: potPaint('#fff3e2', '#2f9c8d', (g, w, h) => { g.fillStyle = '#5fc2b3'; for (let i = 0; i < 16; i++) g.fillRect((i + .25) * w / 16, 0, w / 32, h); }) },
+  melon: { tex: potPaint('#8fd468', '#ff6168', (g, w, h) => { g.strokeStyle = '#4c9f43'; g.lineWidth = 15; g.lineJoin = 'round'; for (let i = 0; i < 12; i++) { g.beginPath(); for (let y = 60, k = 0; y <= h; y += 22, k++) g.lineTo((i + .5) * w / 12 + (k % 2 ? 9 : -9), y); g.stroke(); } g.fillStyle = '#fff6e0'; g.fillRect(0, 70, w, 14); }) },
+  rainbow: { tex: potPaint('#fff', null, (g, w, h) => ['#ff6f6f', '#ff9d4d', '#ffd84f', '#6fd08a', '#5fb4f5', '#a78bf0'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * h / 6, w, h / 6 + 1); })) },
+  orn: { tex: potPaint('#cf6c42', '#8f3b26', (g, w, h) => { g.fillStyle = '#f6dcae'; g.fillRect(0, 76, w, 6); g.fillRect(0, 226, w, 6); for (let i = 0; i < 24; i++) { const x = (i + .5) * w / 24; for (const [y, r] of [[36, 17], [256, 17]]) { g.fillStyle = '#f6dcae'; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.fill(); g.fillStyle = '#8f3b26'; g.fillRect(x - 2, y - 9, 4, 18); g.fillRect(x - 9, y - 2, 18, 4); } } }) },
+  marble: { rough: .18, tex: potPaint('#f5f2ee', '#e6bd62', (g, w, h) => { for (let i = 0; i < 22; i++) { g.strokeStyle = `rgba(120,122,140,${rnd(.18, .42)})`; g.lineWidth = rnd(1.5, 7); let x = rnd(10, w - 210), y = rnd(40, h - 60); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += rnd(16, 40); y += rnd(4, 26); g.lineTo(x, y); } g.stroke(); } }) },
+  stars: { tex: potPaint('#8f7be0', '#5f4bb8', (g, w) => { g.fillStyle = '#ffe27a'; for (let i = 0; i < 34; i++) star5(g, 16 + i * (w - 32) / 33, 100 + [0, 95, 45, 150, 20, 120, 70][i % 7], 8 + i % 3 * 5); }) },
+  gold: { rough: .24, metal: .8, color: '#ffc94f' },
+};
+const wallPaint = draw => () => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, h); draw(g, w, h); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.1, 1.1); return t; };
+const WALLTEX = {
+  wflowers: wallPaint(g => { for (const [x, y, c] of [[64, 64, '#ffd3dc'], [192, 192, '#fff']]) { g.fillStyle = c; for (let i = 0; i < 6; i++) dot(g, x + cos(i * PI / 3) * 22, y + sin(i * PI / 3) * 22, 14); g.fillStyle = '#ffcf5a'; dot(g, x, y, 12); } }),
+  wstripes: wallPaint((g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 64, h); g.fillRect(128, 0, 64, h); }),
+  wleaves: wallPaint(g => { g.fillStyle = '#9fcfa2'; leafDraw(g, 64, 70, 40, .6); leafDraw(g, 192, 198, 40, -.6); g.fillStyle = '#fff'; leafDraw(g, 192, 66, 24, -.5); leafDraw(g, 64, 194, 24, .5); }),
+  wstars: wallPaint(g => { g.fillStyle = '#ffe58f'; star5(g, 64, 64, 30); star5(g, 192, 192, 30); g.fillStyle = '#fff'; star5(g, 192, 64, 15); star5(g, 64, 192, 15); }),
+};
 const zTex = (ch = 'z') => canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.font = '900 104px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 58); });
 
 /* ---------- გეომეტრია ---------- */
@@ -47,7 +70,7 @@ function starShape() { const s = new THREE.Shape(); for (let i = 0; i < 10; i++)
 const archPath = (P, w, b, h) => { P.moveTo(-w, b); P.lineTo(-w, h); P.absarc(0, h, w, PI, 0, true); P.lineTo(w, b); P.lineTo(-w, b); return P; };
 
 export function createScene(canvas, { calm = false } = {}) {
-  const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+  const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   R.setPixelRatio(min(devicePixelRatio || 1, 2));
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
   R.toneMapping = THREE.NeutralToneMapping;
@@ -107,7 +130,14 @@ export function createScene(canvas, { calm = false } = {}) {
   const POTS = { leafy: '#ee7b48', flower: '#5a93e6', cactus: '#f6b52e' };
   const potM = new THREE.MeshPhysicalMaterial({ color: POTS.leafy, roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
   const prof = [[0, 0], [.58, 0], [.66, .04], [.7, .12], [.92, 1.12], [1.02, 1.14], [1.07, 1.2], [1.08, 1.42], [1.04, 1.5], [.96, 1.5], [.92, 1.44], [.9, 1.3]].map(p => new THREE.Vector2(...p));
-  mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(70), 56), potM, body);
+  const potG = new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(70), 56);
+  { const p = potG.attributes.position, uv = potG.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, clamp(p.getY(i) / 1.5)); }
+  mesh(potG, potM, body);
+  const texs = {}, tex = (T, id) => texs[id] ||= T[id].tex ? T[id].tex() : T[id]();
+  function paintPot(m, id) { // ფერი (#…) ან მაღაზიის ქოთანი
+    const d = POTTEX[id]; m.map = d?.tex ? tex(POTTEX, id) : null; m.roughness = d?.rough ?? .38; m.metalness = d?.metal ?? 0; m.needsUpdate = true;
+    return d ? d.color || '#ffffff' : id;
+  }
   const soilM = std('#4a2c1d', { roughness: 1 }); mesh(sph, soilM, body, 0, 1.3, 0).scale.set(.93, .14, .93);
   for (let i = 0; i < 16; i++) { const a = rnd(0, 7), r = rnd(.35, .82), s = rnd(.03, .07); mesh(smallSph, soilM, body, cos(a) * r, 1.41 - r * r * .06, sin(a) * r, false).scale.set(s, s * .7, s); }
 
@@ -163,6 +193,21 @@ export function createScene(canvas, { calm = false } = {}) {
     const pet = leafGeo(.34, .2, .7, .1, .7); for (let k = 0; k < 2; k++) for (let i = 0; i < 9; i++) { const a = new THREE.Group(); a.position.set(.1, H + .16, .1); a.rotation.set(.12, (i + k / 2) / 9 * PI * 2, 0); const p = mesh(pet, petalM, a); p.rotation.x = k ? .35 : .85; g.add(a); } mesh(sph, std('#ffd34d'), g, .1, H + .2, .1).scale.setScalar(.075); }
   Object.values(PLANTS).forEach(g => { g.position.y = 1.36; g.visible = false; body.add(g); });
 
+  /* თაროს ნივთები */
+  const lampM = std('#ff5a4f', { roughness: .35, emissive: '#ff6a3a', emissiveIntensity: 0 }), glassM = new THREE.MeshPhysicalMaterial({ color: '#dff3ff', roughness: .05, transparent: true, opacity: .28, depthWrite: false }), moving = {};
+  const cone = (r, h) => new THREE.ConeGeometry(r, h, 14), ell = (m, g, x, y, z, a, b, c) => { const o = mesh(sph, m, g, x, y, z); o.scale.set(a, b, c); return o; };
+  const BUILD = {
+    books: g => [['#3f7fc4', .07, .56, .1], ['#f0b23c', .2, .5, -.16], ['#d9534a', .33, .44, .12]].forEach(([c, y, w, r]) => { const b = new THREE.Group(); b.position.y = y; b.rotation.y = r; g.add(b); mesh(new THREE.BoxGeometry(w, .12, .38), std(c), b); mesh(new THREE.BoxGeometry(w - .03, .085, .37), std('#fff6e4', { roughness: .9 }), b, .025, 0, .015); }),
+    lamp: g => { mesh(new THREE.CylinderGeometry(.1, .15, .36, 20), std('#fff3e0'), g, 0, .18); const cap = mesh(new THREE.SphereGeometry(.31, 28, 14, 0, PI * 2, 0, PI / 2), lampM, g, 0, .33); cap.scale.y = .95; mesh(new THREE.CircleGeometry(.31, 28), std('#ffe3c4', { side: THREE.DoubleSide }), g, 0, .332).rotation.x = PI / 2; for (const [a, e, r] of [[0, .5, .055], [1.1, .8, .045], [-1, .85, .05], [.5, 1.15, .035], [2.6, .6, .05], [-2.2, .7, .05]]) ell(std('#fff'), g, sin(a) * cos(e) * .3, .33 + sin(e) * .29, cos(a) * cos(e) * .3, r, r, r * .6); },
+    cat: g => { const o = std('#f0a04b', { roughness: .8 }), w = std('#fff3e2', { roughness: .8 }), pk = std('#f58a8a'); ell(o, g, 0, .24, 0, .2, .25, .19); ell(w, g, 0, .2, .1, .12, .17, .1); ell(o, g, 0, .55, .05, .2, .17, .17); for (const k of [-1, 1]) { const e = mesh(cone(.07, .15), o, g, k * .12, .71, .04); e.rotation.z = k * -.25; ell(inkM, g, k * .075, .57, .205, .022, .03, .014); ell(w, g, k * .035, .5, .205, .045, .035, .03); ell(w, g, k * .09, .04, .17, .06, .04, .08); } ell(pk, g, 0, .528, .232, .018, .013, .01); const t = new THREE.Group(); t.position.set(.13, .06, -.08); g.add(t); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [.13, .02, 0], [.19, .14, .02], [.15, .28, .02]].map(v => new THREE.Vector3(...v))), 18, .042, 10), o, t); moving.cat = t; },
+    cup: g => { const m = std('#5aa9d6', { roughness: .3, side: THREE.DoubleSide }); mesh(new THREE.LatheGeometry([[0, .03], [.12, .03], [.19, .12], [.21, .34], [.19, .34], [.17, .13], [0, .1]].map(p => new THREE.Vector2(...p)), 32), m, g); mesh(new THREE.TorusGeometry(.09, .026, 10, 24), m, g, .23, .2); mesh(new THREE.CylinderGeometry(.3, .24, .035, 32), std('#fff3e2', { roughness: .35 }), g, 0, .018); mesh(new THREE.CircleGeometry(.186, 28), std('#b5642a', { roughness: .2 }), g, 0, .29).rotation.x = -PI / 2; moving.cup = [0, 1].map(() => sprite(glow, '#ffffff', .2, g, false)); },
+    hedgehog: g => { const b = std('#7a5236', { roughness: .9 }), f = std('#f3d2a6', { roughness: .8 }); ell(b, g, .04, .22, -.03, .25, .21, .23); ell(f, g, -.02, .2, .13, .17, .15, .13); ell(f, g, -.03, .17, .26, .06, .05, .06); ell(inkM, g, -.03, .19, .32, .026, .022, .02); for (const k of [-1, 1]) { ell(inkM, g, -.02 + k * .075, .25, .238, .02, .025, .014); ell(f, g, k * .09, .03, .15, .05, .03, .07); }
+      const sp = new THREE.InstancedMesh(cone(.022, .13), std('#5b3a24', { roughness: 1 }), 90), d = new THREE.Object3D(); sp.castShadow = true; let n = 0; for (let i = 0; i < 260 && n < 90; i++) { const y = 1 - i / 260 * 1.3, r = sqrt(1 - y * y), a = i * 2.4, z = sin(a) * r; if (z > .35 && y < .75) continue; d.position.set(.04 + cos(a) * r * .26, .22 + y * .22, -.03 + z * .24); if (d.position.y < .06) continue; d.lookAt(.04 + cos(a) * r * 3, .22 + y * 3, -.03 + z * 3); d.rotateX(PI / 2); d.updateMatrix(); sp.setMatrixAt(n++, d.matrix); } sp.count = n; g.add(sp); },
+    globe: g => { mesh(new THREE.CylinderGeometry(.21, .26, .13, 32), std('#b5493f', { roughness: .4 }), g, 0, .065); ell(std('#f6faff'), g, 0, .19, 0, .21, .07, .21); for (let i = 0; i < 3; i++) mesh(cone(.12 - i * .028, .15), std('#2f8f57'), g, 0, .29 + i * .085); ell(std('#ffd34d', { emissive: '#c98a00' }), g, 0, .56, 0, .025, .025, .025); mesh(sph, glassM, g, 0, .4, 0, false).scale.setScalar(.29); moving.globe = Array.from({ length: 16 }, () => { const o = mesh(smallSph, whiteM, g, 0, 0, 0, false); o.scale.setScalar(.013); o.userData = { a: rnd(0, 7), r: rnd(.05, .22), p: random() }; return o; }); },
+  };
+  const SPOT = { left: [-1.36, .72, .3], right: [1.36, .72, -.3] }, things = {}, thing = id => { if (!things[id]) { const g = new THREE.Group(); BUILD[id](g); things[id] = g; } return things[id]; };
+  function place(slot, id) { for (const o of S.children.filter(o => o.userData.slot === slot)) S.remove(o); if (!id || !BUILD[id]) return; const g = thing(id), [x, z, r] = SPOT[slot]; g.userData.slot = slot; g.userData.pop = first ? 1 : 0; g.position.set(x, 0, z); g.rotation.y = r; g.scale.setScalar(first ? 1 : .01); S.add(g); if (!first) emit('star', 8); }
+
   /* სტუმრები */
   const fly = new THREE.Group(); S.add(fly); const wingM = std('#ff9a3d', { side: THREE.DoubleSide, roughness: .6 }), wingG = leafGeo(.3, .26, .2, 0, .6), wings = [-1, 1].map(s => { const w = new THREE.Group(); fly.add(w); for (const [r, k] of [[.7, 1], [1.9, .72]]) { const m = mesh(wingG, wingM, w); m.rotation.z = -s * r; m.scale.setScalar(k); } w.userData.s = s; return w; }); mesh(sph, inkM, fly).scale.set(.022, .1, .022);
   const bug = new THREE.Group(); S.add(bug); { mesh(sph, std('#e8352e', { roughness: .25 }), bug, 0, .05, 0).scale.set(.13, .1, .105); mesh(sph, inkM, bug, .12, .045, 0).scale.set(.055, .05, .06); for (const [x, z] of [[.02, .06], [-.06, .045], [.02, -.06], [-.06, -.045]]) mesh(smallSph, inkM, bug, x, .125, z, false).scale.set(.022, .014, .02); }
@@ -189,7 +234,7 @@ export function createScene(canvas, { calm = false } = {}) {
 
   /* ---------- მდგომარეობა ---------- */
   const st = { kind: '', mood: 'ok', time: 'day', droop: 0, festive: false }, cur = { droop: 0, yaw: 0, yawV: 0, sq: 0, sqV: 0, hop: 0, bot: 220, top: 170, lean: 0 };
-  let potGoal = '', beat = null, noteT = 0, act = null, wt = -1, holdDroop = 0, zT = 0, nextIdle = 4, first = true, W = 1, Hh = 1, botGoal = 220, topGoal = 170, look = { x: 0, y: 0 }, lookG = { x: 0, y: 0 }, facePop = 0;
+  let potGoal = '', potId = '', gloom = 0, beat = null, noteT = 0, act = null, wt = -1, holdDroop = 0, zT = 0, nextIdle = 4, first = true, W = 1, Hh = 1, botGoal = 220, topGoal = 170, look = { x: 0, y: 0 }, lookG = { x: 0, y: 0 }, facePop = 0;
   const col = { wall: C('#fff'), wood: C('#fff'), hill: C('#fff') };
   const setFace = m => { for (const k in FACES) FACES[k].visible = k === m; facePop = 1; };
   const go = (name, dur) => { act = { name, dur, t: 0 }; };
@@ -197,7 +242,9 @@ export function createScene(canvas, { calm = false } = {}) {
 
   function set(n) {
     if (n.kind !== st.kind) { for (const k in PLANTS) PLANTS[k].visible = k === n.kind; if (!first) { cur.sqV = 5; emit('star', 6); } }
-    const pc = n.pot || POTS[n.kind]; if (pc !== potGoal) { potGoal = pc; if (first) potM.color.set(pc); else cur.sqV = 4; }
+    const pc = n.pot || POTS[n.kind]; if (pc !== potId) { const flat = !POTTEX[pc] && !POTTEX[potId]; potId = pc; potGoal = paintPot(potM, pc); if (first || !flat) potM.color.set(potGoal); if (!first) cur.sqV = 4; }
+    if (n.wall !== st.wall) { wallM.map = WALLTEX[n.wall] ? tex(WALLTEX, n.wall) : null; wallM.needsUpdate = true; }
+    for (const s of ['left', 'right']) if (n[s] !== st[s]) place(s, n[s]);
     if (n.mood !== st.mood || first) setFace(n.mood);
     if (n.droop < st.droop && wt >= 0) holdDroop = 1.5;
     Object.assign(st, n);
@@ -218,19 +265,20 @@ export function createScene(canvas, { calm = false } = {}) {
     cam.setViewOffset(W, Hh, 0, Hh / 2 - (cur.top + free / 2), W, Hh); cam.updateProjectionMatrix();
   }
 
+  const hsl = {}, G = c => { const q = C(c); if (gloom > .001) { q.getHSL(hsl); q.setHSL(hsl.h, hsl.s * (1 - .82 * gloom), hsl.l * (1 - .3 * gloom)); } return q; }; // მწყურვალი მცენარის მოღუშული ფერები
   const tmp = new THREE.Vector3(), m4 = new THREE.Matrix4(), dry = C('#e8bd62'), snowC = C('#f4f8ff');
   function frame(dt, t) {
-    const k = first ? 1 : 1 - exp(-dt * 2.2), P = TIMES[st.time], n = st.time === 'night';
-    col.wall.lerp(C(P.wall), k); wallM.color.copy(col.wall); col.wood.lerp(C(P.wood), k); woodM.color.copy(col.wood); frontM.color.copy(col.wood).multiplyScalar(.72);
-    skyU.a.value.lerp(C(P.top), k); skyU.b.value.lerp(C(P.bot), k);
-    const hc = C(P.hill); if (st.festive) hc.lerp(snowC, n ? .3 : .85); hillM.color.lerp(hc, k); hillM2.color.copy(hillM.color).multiplyScalar(.9); treeM.color.copy(C('#3f8f62')).lerp(hillM.color, n ? .75 : .25);
-    hemi.color.lerp(C(P.hemi), k); hemi.groundColor.lerp(C(P.gnd), k); hemi.intensity += (P.hi - hemi.intensity) * k; key.color.lerp(C(P.key), k); key.intensity += (P.ki - key.intensity) * k; S.environmentIntensity += (P.env - S.environmentIntensity) * k; lamp.intensity += ((n ? 11 : 0) - lamp.intensity) * k; frameM.color.lerp(C(n ? '#8c9ad6' : '#ffffff'), k);
-    const sg = { morning: [-1.5, 2.2], day: [1.5, 4.7], evening: [1.6, 1.4], night: [2, -4] }[st.time]; sun.position.x += (sg[0] - sun.position.x) * k; sun.position.y += (sg[1] - sun.position.y) * k; sun.position.z = -12.4; sunGlow.scale.setScalar(4.2 + sin(t * 1.4) * .25 * amp);
+    const k = first ? 1 : 1 - exp(-dt * 2.2), P = TIMES[st.time], n = st.time === 'night'; gloom = clamp(cur.droop * 1.8);
+    col.wall.lerp(G(P.wall), k); wallM.color.copy(col.wall); col.wood.lerp(G(P.wood), k); woodM.color.copy(col.wood); frontM.color.copy(col.wood).multiplyScalar(.72);
+    skyU.a.value.lerp(G(P.top), k); skyU.b.value.lerp(G(P.bot), k);
+    const hc = G(P.hill); if (st.festive) hc.lerp(snowC, n ? .3 : .85); hillM.color.lerp(hc, k); hillM2.color.copy(hillM.color).multiplyScalar(.9); treeM.color.copy(C('#3f8f62')).lerp(hillM.color, n ? .75 : .25);
+    hemi.color.lerp(G(P.hemi), k); hemi.groundColor.lerp(G(P.gnd), k); hemi.intensity += (P.hi * (1 - .15 * gloom) - hemi.intensity) * k; key.color.lerp(G(P.key), k); key.intensity += (P.ki * (1 - .55 * gloom) - key.intensity) * k; S.environmentIntensity += (P.env - S.environmentIntensity) * k; lamp.intensity += ((n ? 11 : 0) - lamp.intensity) * k; frameM.color.lerp(C(n ? '#8c9ad6' : '#ffffff'), k);
+    const sg = { morning: [-1.5, 2.2], day: [1.5, 4.7], evening: [1.6, 1.4], night: [2, -4] }[st.time]; sun.position.x += (sg[0] - sun.position.x) * k; sun.position.y += (sg[1] - sun.position.y) * k; sun.position.z = -12.4; sunGlow.scale.setScalar(4.2 + sin(t * 1.4) * .25 * amp); sun.scale.setScalar(max(.001, 1 - gloom));
     moon.position.set(1.35, moon.position.y + ((n ? 4.9 : 11) - moon.position.y) * k, -12.4);
-    clouds.forEach((c, i) => { c.position.x = c.userData.x + sin(t * .07 + i * 2) * 1.3 * amp; }); cloudM.opacity += ((n ? .22 : .95) - cloudM.opacity) * k;
+    clouds.forEach((c, i) => { c.position.x = c.userData.x + sin(t * .07 + i * 2) * 1.3 * amp; }); cloudM.opacity += ((n ? .22 + .4 * gloom : .95) - cloudM.opacity) * k; cloudM.color.set('#ffffff').lerp(C('#6d7780'), gloom); clouds.forEach((c, i) => c.scale.setScalar([.8, 1, 1.1][i] * (1 + .55 * gloom)));
     stars.forEach((s, i) => { s.visible = n; s.material.opacity = .7 + .3 * sin(t * 1.6 + i * PI); });
     snow.visible = st.festive; if (st.festive && amp) { const a = snow.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.45 + i % 5 * .09); if (y < 0) y = 6; a.setY(i, y); a.setX(i, a.getX(i) + sin(t + i) * dt * .12); } a.needsUpdate = true; }
-    lights.visible = st.festive; bulbM.forEach((m, i) => { m.emissiveIntensity = (n ? 1.6 : .8) * (.45 + .55 * sin(t * 2.6 + i * PI / 2) ** 2); });
+    lights.visible = st.festive; bulbM.forEach((m, i) => { m.emissiveIntensity = (n ? 1.6 : .8) * (.45 + .55 * sin(t * 2.6 + i * PI / 2) ** 2) * (1 - .92 * gloom); });
 
     /* მცენარე */
     if (holdDroop > 0) holdDroop -= dt; else cur.droop += (st.droop - cur.droop) * (first ? 1 : 1 - exp(-dt * 1.7));
@@ -242,7 +290,7 @@ export function createScene(canvas, { calm = false } = {}) {
     const cg = PLANTS.cactus; cg.scale.set(1 - dr * .16 + sin(t * 1.7) * .008 * amp, 1 - dr * .1, 1 - dr * .16); cg.rotation.z = dr * .16 + sin(t * 1.1) * .018 * amp;
 
     /* ქოთნის მოძრაობა */
-    potM.color.lerp(C(potGoal), 1 - exp(-dt * 5));
+    potM.color.lerp(G(potGoal), 1 - exp(-dt * 5));
     if (!act && !beat && amp && st.mood !== 'sleep' && t > nextIdle) { nextIdle = t + rnd(5, 10); go(st.mood === 'thirsty' ? 'sigh' : ['wiggle', 'hop', 'peek', 'peek'][random() * 4 | 0], st.mood === 'thirsty' ? 1.6 : 1.1); }
     let hop = 0, rz = 0, ry = 0;
     if (act) { act.t += dt; const u = act.t / act.dur; if (u >= 1) act = null; else { const e = sin(u * PI); if (act.name === 'hop') { hop = Math.abs(sin(u * PI * 2)) * .28 * (1 - u * .4); } if (act.name === 'wiggle') rz = sin(u * PI * 4) * .09 * e; if (act.name === 'spin') { ry = ease(u) * PI * 2; hop = e * .5; } if (act.name === 'no') ry = sin(u * PI * 5) * .3 * e; if (act.name === 'peek') { ry = sin(u * PI * 2) * .35; rz = sin(u * PI * 2) * .04; } if (act.name === 'sigh') cur.sqV -= dt * 3 * e; } }
@@ -258,6 +306,13 @@ export function createScene(canvas, { calm = false } = {}) {
     const b = t % 4.2, bl = b < .16 ? max(.08, Math.abs(b - .08) / .08) : 1; blinkers.forEach(e => { e.scale.y = bl; }); eyes.forEach(e => { e.position.set(clamp(look.x) * .03 - clamp(-look.x) * .03, look.y * .03, 0); });
     facePop *= exp(-dt * 9); face.scale.setScalar(1 + facePop * .18);
     sweat.visible = st.mood === 'thirsty'; if (sweat.visible) { const u = t * .55 % 1; sweat.position.y = 1.02 - u * .55; sweat.position.z = .72 - u * .1; sweat.scale.set(.05 * min(1, u * 5), .075 * min(1, u * 5), .05); sweat.material.opacity = .9 * (1 - u * u); }
+
+    /* ნივთები */
+    for (const id in things) { const o = things[id], u = o.userData; if (u.pop < 1) { u.pop = min(1, u.pop + dt * 2); o.scale.setScalar(u.pop + sin(u.pop * PI) * .25); } }
+    lampM.emissiveIntensity += ((n ? 1.1 : .12) - lampM.emissiveIntensity) * k;
+    if (moving.cat) moving.cat.rotation.set(0, sin(t * 1.4) * .35 * amp, sin(t * 2.1) * .12 * amp);
+    moving.cup?.forEach((s, i) => { const u = (t * .35 + i / 2) % 1; s.position.set(sin(t + i * 2) * .04, .36 + u * .4, 0); s.scale.setScalar(.12 + u * .16); s.material.opacity = sin(u * PI) * .45; });
+    moving.globe?.forEach(o => { const u = o.userData, y = 1 - (t * .13 * (amp || .01) + u.p) % 1, r = min(u.r, sqrt(max(0, .0676 - (y * .4 - .14) ** 2))); o.position.set(cos(u.a + t * .3) * r, .26 + y * .4, sin(u.a + t * .3) * r); });
 
     /* სტუმრები */
     fly.visible = !n && st.mood !== 'thirsty'; if (fly.visible) { const a = t * .42 * (amp || 0) + 1; fly.position.set(sin(a) * 1.45, 3.3 + sin(a * 2.3) * .75, .9 + cos(a) * .9); fly.rotation.set(.5, cos(a) * 1.1, 0); wings.forEach(w => { w.rotation.y = w.userData.s * (.15 + Math.abs(sin(t * 13 * amp + .6)) * 1.05); }); }
@@ -287,10 +342,21 @@ export function createScene(canvas, { calm = false } = {}) {
     const up = () => { drag = null; if (cur.yaw > PI || cur.yaw < -PI) cur.yaw = Math.atan2(sin(cur.yaw), cos(cur.yaw)); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('click', e => { if (moved > 8) { e.stopImmediatePropagation(); moved = 0; } }, true);
   }
-  let raf = 0, last = 0, T = 0;
+  let raf = 0, last = 0, T = 0, TS = null;
+  function thumb(slot, id) { // მაღაზიის სურათი იმავე რენდერერით
+    if (!TS) { const s = new THREE.Scene(); s.environment = S.environment; s.environmentIntensity = .5; s.add(new THREE.HemisphereLight('#fff', '#d8c8b8', 1.3)); const d = new THREE.DirectionalLight('#fff3da', 2.4); d.position.set(-3, 5, 6); s.add(d); TS = { s, cam: new THREE.PerspectiveCamera(26, 1, .1, 50) }; }
+    const N = 220, { s, cam: c } = TS; let o, back;
+    if (slot === 'pot') { const m = potM.clone(); m.color.set(paintPot(m, id)); o = new THREE.Mesh(potG, m); c.position.set(0, 2.2, 5.4); c.lookAt(0, .74, 0); }
+    else if (slot === 'wall') { const g = new THREE.PlaneGeometry(3, 3); g.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 1.7; }); o = new THREE.Mesh(g, std('#9ccbd4', { map: tex(WALLTEX, id), roughness: .95 })); c.position.set(0, 0, 4); c.lookAt(0, 0, 0); }
+    else { o = thing(id); back = { p: o.parent, pos: o.position.clone(), sc: o.scale.x }; o.position.set(0, 0, 0); o.scale.setScalar(1); c.position.set(0, .8, 2.1); c.lookAt(0, .33, 0); }
+    s.add(o); const pr = R.getPixelRatio(), bg = R.getClearAlpha(); R.setPixelRatio(1); R.setSize(N, N, false); R.setClearAlpha(0); R.render(s, c);
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.getContext('2d').drawImage(canvas, 0, 0);
+    s.remove(o); if (back) { o.position.copy(back.pos); o.scale.setScalar(back.sc); back.p?.add(o); }
+    R.setClearAlpha(bg); R.setPixelRatio(pr); layout(); frame(0, T); return cv;
+  }
   const loop = ms => { raf = requestAnimationFrame(loop); const dt = min(.05, (ms - last) / 1000 || .016); last = ms; T += dt; frame(dt, T); };
   layout(); new ResizeObserver(layout).observe(canvas);
-  return { dance(f) { beat = f; noteT = 0; }, photo: () => new Promise(r => { frame(0, T); canvas.toBlob(r, 'image/png'); }), set, poke, water, cheer, nope, bind, info: R.info,
+  return { dance(f) { beat = f; noteT = 0; }, photo: () => new Promise(r => { frame(0, T); canvas.toBlob(r, 'image/png'); }), set, thumb, poke, water, cheer, nope, bind, info: R.info,
     inset(top, bottom) { topGoal = top; botGoal = bottom; },
     start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }, stop() { cancelAnimationFrame(raf); raf = 0; },
     step(s) { for (let i = 0; i < s * 30; i++) { T += 1 / 30; frame(1 / 30, T); } } };

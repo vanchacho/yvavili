@@ -85,26 +85,30 @@
   <button id="plantBtn" aria-label="დაელაპარაკე მცენარეს"></button>
   <header>
     <h1 id="title"></h1>
+    <button class="coins" id="coins" aria-label="ფოთლები"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="leaves">0</b></button>
     <button class="icon" id="gear" aria-label="პარამეტრები"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
   <div class="talk"><p id="bubble" aria-live="polite"></p></div>
-  <div class="dock" id="dock">
-    <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg></button>
-    <button class="icon" id="photo" aria-label="ფოტო"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.400"/></svg></button>
-  </div>
   <div class="panel" id="panel">
     <div class="row"><span>ტენიანობა</span><b id="pct"></b></div>
     <div class="bar"><i id="fill"></i></div>
     <p class="soft" id="last"></p>
     <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
-    <button class="btn" id="quizBtn">ქვიზი</button>
+    <div class="acts">
+      <button class="icon" id="music" aria-label="მუსიკა" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
+      <button class="icon" id="photo" aria-label="ფოტო"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
+      <button class="icon" id="shopBtn" aria-label="მაღაზია" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/></svg></button>
+      <button class="btn" id="quizBtn"><svg id="lock" width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" hidden><rect x="2" y="9" width="14" height="9.5" rx="2.5" fill="currentColor"/><path d="M5 9V6a4 4 0 0 1 8 0v3"/></svg><span>ქვიზი</span></button>
+    </div>
   </div>
   <section class="panel" id="quiz" aria-label="ქვიზი" hidden>
-    <div class="row"><span class="dots" id="dots" role="img"></span><button class="x" id="quizX" aria-label="ქვიზის დახურვა"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
+    <div class="row"><strong id="lvl"></strong><span class="dots" id="dots" role="img"></span><button class="x" id="quizX" aria-label="ქვიზის დახურვა"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
     <h2 id="q" tabindex="-1"></h2>
     <div class="opts" id="opts"></div>
     <p class="soft" id="why" aria-live="polite" hidden></p>
+    <p class="won" id="won" hidden><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="wonN"></b></p>
     <button class="btn" id="qNext" hidden></button>
+    <button class="btn alt" id="qAgain" hidden>კიდევ ვცადო ხუთივე</button>
   </section>
 </main>
 
@@ -124,6 +128,13 @@
     <button class="btn" id="saveSheet" value="save">მზადაა</button>
     <button type="button" class="btn alt" id="leave">მოწყობილობის მოხსნა</button>
   </form>
+</dialog>
+
+<dialog id="shop" aria-label="მაღაზია">
+  <div class="shop"><div class="row"><h2>მაღაზია</h2><span class="coins"><svg class="lf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3fae62" d="M20.5 3.5C10 3 4 7 4 13.5c0 3.800 2.700 6.5 6.5 6.5C17 20 21 14 20.5 3.5Z"/><path fill="none" stroke="#1f7a45" stroke-width="1.9" stroke-linecap="round" d="M3.5 21C7 15 11 11 16 8"/></svg><b id="leaves2">0</b></span></div>
+  <p class="soft">სწორი პასუხი 2 ფოთოლია. ხუთივე სწორზე კიდევ 5-ს მიიღებ.</p>
+  <div id="goods"></div>
+  <button class="btn" id="shopX">მზადაა</button></div>
 </dialog>
 
 <script type="module" src="app.js"></script>

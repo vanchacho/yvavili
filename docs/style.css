@@ -131,11 +131,30 @@ dialog form{display:grid;gap:18px;padding:22px 22px calc(22px + env(safe-area-in
 @media (max-height:640px){.talk{height:76px}.panel{padding:14px 16px;gap:9px}.opt{min-height:44px}}
 #q:focus-visible{outline:0}
 .opt.dim{display:none}
-.dock{position:absolute;left:14px;right:14px;bottom:calc(var(--pb,210px) + 12px);max-width:532px;margin:auto;display:flex;justify-content:space-between;pointer-events:none}
-.dock .icon{width:54px;height:54px;background:var(--floor)}.dock .icon:active{transform:scale(.92)}
 #music[aria-pressed=true]{background:var(--accent);color:var(--on)}
 .flash:after{content:"";position:absolute;inset:0;background:#fff;pointer-events:none;animation:flash .45s ease-out forwards}@keyframes flash{from{opacity:.9}to{opacity:0}}
 .pot{width:44px;height:44px;padding:0;border:4px solid var(--floor);border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
 .pot[aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
 .pot{border-color:var(--card);box-shadow:0 0 0 1.5px var(--soft)}#pots{gap:11px}
 .pot[aria-pressed=true]{box-shadow:0 0 0 3.5px var(--accent)}
+
+/* ფოთლები, ლეველები, მაღაზია */
+header{gap:10px}header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf{width:22px;height:22px;flex:none}
+.coins{pointer-events:auto;display:flex;align-items:center;gap:6px;height:46px;padding:0 15px 0 11px;border:0;border-radius:23px;background:color-mix(in srgb,var(--card) 72%,transparent)}.coins b,.won b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.coins.pop{animation:coin .5s cubic-bezier(.2,1.6,.5,1)}@keyframes coin{40%{transform:scale(1.22)}}
+.acts{display:flex;gap:9px}.acts .icon{width:54px;height:54px;flex:none;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}.acts .icon:active{transform:scale(.94)}.acts .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px}
+.acts #music[aria-pressed=true]{background:var(--accent);box-shadow:none}
+#quizBtn.locked{background:var(--line);color:var(--soft)}
+#lvl{font-weight:800;flex:1}.dots i{width:18px}
+.won{display:flex;align-items:center;gap:8px}
+.shop{display:grid;gap:14px;padding:22px 22px calc(22px + env(safe-area-inset-bottom))}#goods{display:grid;gap:18px}#goods h3{margin:0 0 9px;font-size:17px;font-weight:700}
+.goods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.good{display:grid;gap:5px;padding:8px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);text-align:center;align-content:space-between}.good.on{box-shadow:inset 0 0 0 3px var(--accent)}
+.good canvas{width:100%;aspect-ratio:1;border-radius:12px}.good span{font-size:13px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.good button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px;border:0;border-radius:12px;background:var(--accent);color:var(--on);font-size:15px;font-weight:700}.good button .lf{width:18px;height:18px}
+.good button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.good button:disabled{background:var(--line);color:var(--soft);cursor:default}
+/* მწყურვალია: ყველაფერი მოღუშულია */
+body{transition:background 1.6s}.panel,.coins,.icon,.btn{transition:background 1.6s,color .6s}
+body[data-dry]{--wall:#8b9496;--sky1:#7f8b91;--sky2:#aeb5b6;--shelf:#6f625b;--shelf2:#5b504a;--floor:#cfcfc9;--card:#e2e2dd;--line:#b4b5af;--soft:#4b5557;--accent:#4c6259}
+body[data-dry][data-time=night]{--wall:#262b3b;--floor:#1b1e29;--card:#2a2e3c;--line:#444959;--soft:#b2b6c4;--accent:#b9b096;--on:#23252e}
