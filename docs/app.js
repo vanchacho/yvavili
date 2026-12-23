@@ -203,8 +203,9 @@ function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
   if (SERVER && dev.code === 'TEST') try { keep(await post('/api/demo', {})); await tell(); } catch { return; } // სატესტო ბაღი სერვერზე გადადის
-  try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); if (SERVER) sync.run(s.rev); }
+  try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); if (SERVER) await sync.run(s.rev); }
   catch { lostNet = true; render(); } // უცნობი კოდიც: მცენარეები მხოლოდ მომხმარებლის ხელით იშლება
+  if (st?.demo && !localStorage.tried) { localStorage.tried = 1; unlock(); if (dry()) test(74); } // სატესტო ბაღში ყველაფერი თავიდანვე ღიაა
 }
 const sync = createSync({ post, code: () => dev?.code, changed: () => { // სხვა ტელეფონის ან ძველი ბაღის მონაცემები მოვიდა
   plants = get('plants', '[]'); sel = Math.min(Number(localStorage.sel || 0), Math.max(0, plants.length - 1)); st = view(); purse(); if (st && document.body.dataset.screen === 'home') render();
@@ -499,17 +500,20 @@ const test = async m => { $('sheet').close(); try { update(await post('/api/demo
 $('tDry').onclick = () => { forceNight = false; test(4); };
 $('tWater').onclick = () => { forceNight = false; test(st.moisture > 60 ? 100 : 74); };
 // სატესტო რეჟიმი: ყველაფერი გახსნილია, ნამდვილი შედეგი კი შენახული რჩება
+const KEPT = ['best', 'gifts', 'own', 'leaves', 'suns', 'got', 'mid'];
+function unlock() {
+  localStorage.trial ||= JSON.stringify(Object.fromEntries(KEPT.map(k => [k, localStorage[k]])));
+  localStorage.best = JSON.stringify([...Array(99).fill(5), 0]); localStorage.gifts = JSON.stringify(GIFTS.map(g => g[0])); localStorage.own = JSON.stringify(SHOP.flatMap(q => q.items.map(x => x[0]))); localStorage.leaves = 9999; localStorage.removeItem('mid');
+  sun(); purse(); render();
+}
 $('tAll').onclick = () => {
-  const K = ['best', 'gifts', 'own', 'leaves', 'suns', 'got', 'mid'], was = localStorage.trial;
+  const K = KEPT, was = localStorage.trial;
   if (was) {
     const b = JSON.parse(was); for (const k of K) b[k] === undefined ? localStorage.removeItem(k) : localStorage[k] = b[k]; localStorage.removeItem('trial');
     const mine = [...load('own', '[]'), ...GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(g => g[2])], all = [...SHOP.flatMap(q => q.items.map(x => [q.slot, x[0]])), ...GIFTS.map(g => [g[1], g[2]])].filter(x => !mine.includes(x[1]));
     for (const [slot, id] of all) if (MINE.includes(slot)) plants.forEach(p => { if (p[slot] === id) delete p[slot]; }); else if (localStorage[slot] === id) localStorage.removeItem(slot);
     save();
-  } else {
-    localStorage.trial = JSON.stringify(Object.fromEntries(K.map(k => [k, localStorage[k]])));
-    localStorage.best = JSON.stringify([...Array(99).fill(5), 0]); localStorage.gifts = JSON.stringify(GIFTS.map(g => g[0])); localStorage.own = JSON.stringify(SHOP.flatMap(q => q.items.map(x => x[0]))); localStorage.leaves = 9999; localStorage.removeItem('mid');
-  }
+  } else unlock();
   $('sheet').close(); sun(); purse(); render(); speak(was ? 'შენი თამაში დაბრუნდა!' : 'ყველაფერი ღიაა, ითამაშე!');
 };
 $('tNight').onclick = () => { forceNight = !night(); $('sheet').close(); render(); };
