@@ -61,7 +61,8 @@ document.addEventListener('visibilitychange', run);
 const store = JSON.parse(localStorage.plant || 'null');
 let st = store, skew = 0, forceNight = null, line = '', shown = '', lostNet = false;
 // GitHub Pages-ზე სერვერი არ არის: აპი მხოლოდ სატესტო მცენარით მუშაობს
-const SERVER = !location.hostname.endsWith('.github.io');
+const API = ''; // სერვერის მისამართი, მაგ. https://yvavili.NAME.workers.dev/
+const SERVER = !!API || !location.hostname.endsWith('.github.io');
 async function local(u, b) {
   const t = Date.now();
   if (u === '/api/demo') return { code: 'TEST', name: '', kind: 'leafy', moisture: 62, seen: t, watered: 0, demo: true, now: t };
@@ -76,7 +77,7 @@ async function local(u, b) {
 }
 const post = async (u, b) => {
   if (!SERVER) return local(u, b);
-  const r = await fetch(u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+  const r = await fetch(API + u.slice(1), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
   if (!r.ok) throw Object.assign(new Error(u), { status: r.status });
   return r.json();
 };
@@ -167,7 +168,7 @@ async function subscribe() {
   if (!SERVER) return;
   const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('sw')), 10e3))]);
   let sub = await reg.pushManager.getSubscription();
-  if (!sub) { const { key } = await (await fetch('api/key')).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }); }
+  if (!sub) { const { key } = await (await fetch(API + 'api/key')).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }); }
   await post('/api/subscribe', { code: st.code, sub });
 }
 const syncPush = () => { if ('PushManager' in window && Notification.permission === 'granted') subscribe().catch(console.error); };
