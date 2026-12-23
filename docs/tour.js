@@ -6,7 +6,7 @@ export function createTour(el, { ios }) {
   const video = el.querySelector('video'); video.muted = true;
   const set = os => {
     el.querySelectorAll('[data-os]').forEach(b => b.setAttribute('aria-pressed', b.dataset.os === os));
-    video.poster = `video/${file[os]}.webp?v=25`; video.src = `video/${file[os]}.mp4?v=25`; video.play().catch(() => {}); // თუ ტელეფონი ავტომატურ ჩართვას კრძალავს, ღილაკი ჩანს
+    video.poster = `video/${file[os]}.webp?v=26`; video.src = `video/${file[os]}.mp4?v=26`; video.play().catch(() => {}); // თუ ტელეფონი ავტომატურ ჩართვას კრძალავს, ღილაკი ჩანს
   };
   el.querySelectorAll('[data-os]').forEach(b => { b.onclick = () => set(b.dataset.os); });
   return { start() { set(ios ? 'ios' : 'droid'); }, stop() { video.pause(); } };

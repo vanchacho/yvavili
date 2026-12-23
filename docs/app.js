@@ -477,7 +477,7 @@ function walls() {
   $('walls').replaceChildren(...WALLS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = c ? 'pot' : 'pot auto'; if (c) b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === (localStorage.wallc || '')); b.onclick = () => { wear('wallc', c); walls(); render(); }; return b; }));
 }
 function sheet() {
-  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('myCode').hidden = !SERVER; $('myCode').querySelector('b').textContent = dev.code; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
+  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('ver').textContent = 'ვერსია ' + VER; $('myCode').hidden = !SERVER; $('myCode').querySelector('b').textContent = dev.code; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
 $('gear').onclick = () => { sheet(); $('sheet').showModal(); };
@@ -519,12 +519,23 @@ $('leave').onclick = async () => {
 };
 
 for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
-// ახალი ვერსია თავისით ყენდება: აპის ყოველ გახსნაზე მოწმდება და გვერდი ერთხელ თავიდან იხსნება. მონაცემები რჩება
-if ('serviceWorker' in navigator) {
-  const sw = navigator.serviceWorker, had = !!sw.controller; let fresh = false;
-  const swap = () => { if (fresh && !quiz && !playing && $('map').hidden && !document.querySelector('dialog[open]') && !['many', 'meet', 'pair'].includes(document.body.dataset.screen)) { fresh = false; location.reload(); } };
-  sw.addEventListener('controllerchange', () => { if (had) { fresh = true; swap(); } }); setInterval(swap, 3000);
-  sw.register('sw.js', { updateViaCache: 'none' }).then(r => { r.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); setInterval(() => { if (!document.hidden) r.update().catch(() => {}); }, 30 * 60e3); }).catch(console.error);
+// ახალი ვერსია თავისით ყენდება: გახსნისას და ფონიდან დაბრუნებისას საიტს ვეკითხებით. მონაცემები რჩება
+const VER = new URL(import.meta.url).searchParams.get('v'); let next_ = null, away = 0;
+const setup = () => ['many', 'meet', 'pair'].includes(document.body.dataset.screen);
+const swap = force => {
+  if (!next_ || quiz && !quiz.empty && quiz.n < 5 || setup()) return;
+  if (!force && (playing || !$('map').hidden || document.querySelector('dialog[open]'))) return;
+  const k = 'up' + next_, n = Number(sessionStorage[k] || 0); if (n >= 3) return; sessionStorage[k] = n + 1; location.reload();
+};
+async function newer(force, tries = 4) {
+  try {
+    const r = await fetch('./?' + Date.now(), { cache: 'no-store' }), v = r.ok && /app\.js\?v=(\d+)/.exec(await r.text())?.[1];
+    if (v && Number(v) > Number(VER)) { next_ = v; swap(force); }
+  } catch { if (tries && !document.hidden) setTimeout(newer, 2500, force, tries - 1); } // გაღვიძებისას ინტერნეტი ცოტა აგვიანებს
 }
+const back = () => { if (document.hidden) away = Date.now(); else newer(away && Date.now() - away > 20e3); };
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', e => { if (e.persisted) newer(true); });
+newer(); setInterval(() => swap(), 3000); setInterval(() => { if (!document.hidden) newer(); }, 10 * 60e3);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(console.error);
 navigator.storage?.persist?.().catch(() => {}); // ტელეფონმა მონაცემები თავისით არ წაშალოს
 if (standalone) begin(); else { $('skip').hidden = iOS; show('install'); tour.start(); }
