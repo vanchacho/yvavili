@@ -1,6 +1,7 @@
 import { KINDS, WET, isNight, linesFor, pick } from './lines.js';
 import { SAY, POTS } from './quiz.js';
 import { SHOP, POTBASE } from './shop.js';
+import { createMap } from './map.js';
 import * as music from './music.js';
 
 const $ = id => document.getElementById(id);
@@ -53,7 +54,7 @@ const load3d = import('./scene3d.js').then(m => {
   three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
   $('shopBtn').hidden = false; three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
-const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden ? three.start() : three.stop(); };
+const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden ? three.start() : three.stop(); };
 const fit = () => { const p = quiz ? $('quiz') : $('panel'); if (!quiz && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
@@ -142,8 +143,9 @@ function render() {
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
+  if (dry() && !$('map').hidden) closeMap();
   if (playing && (playing.night !== night() || dry())) quiet();
-  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), pot: localStorage.pot, wall: localStorage.wall, left: localStorage.left, right: localStorage.right });
+  three?.set({ kind: st.kind, mood: quiz && face === 'sleep' ? 'ok' : face, time: t, droop, festive: festive(), pot: localStorage.pot, wall: localStorage.wall });
   $('title').textContent = st.name || KINDS[st.kind].name;
   $('pct').textContent = st.moisture === null ? '–' : st.moisture + '%';
   $('fill').style.width = (st.moisture || 0) + '%';
@@ -232,12 +234,24 @@ $('photo').onclick = async () => {
 };
 /* ლეველები და ფოთლები. got: რომელ კითხვებზე გაქვს უკვე ნაპასუხები (ფოთოლი ერთხელ იძლევა), best: საუკეთესო შედეგი */
 const PASS = 3, load = (k, d) => JSON.parse(localStorage[k] || d), loadQ = () => import('./questions.js').then(m => m.LEVELS);
-const purse = () => { $('leaves').textContent = $('leaves2').textContent = localStorage.leaves || 0; };
+const purse = () => { $('leaves').textContent = $('leaves2').textContent = $('leaves3').textContent = localStorage.leaves || 0; };
 const earn = n => { localStorage.leaves = Number(localStorage.leaves || 0) + n; purse(); if (n > 0) { const c = $('coins'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } };
 const nextLevel = () => { const best = load('best', '[]'); for (const need of [PASS, 5]) for (let i = 0; i < 100; i++) if ((best[i] || 0) < need) return i; return Math.floor(Math.random() * 100); };
-async function startQuiz(level = nextLevel()) {
-  if (dry()) { if (quiz) closeQuiz(); three?.nope(); shown = mood(); return speak(pick(SAY.locked, line)); }
-  let L; try { L = await loadQ(); } catch (e) { console.error(e); return speak(NET); }
+const map = createMap($('land'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, onPick: l => startQuiz(l) });
+const thirsty = () => { if (!dry()) return false; if (quiz) closeQuiz(); if (!$('map').hidden) closeMap(); three?.nope(); shown = mood(); speak(pick(SAY.locked, line)); return true; };
+function openMap(from) {
+  if (thirsty()) return;
+  if (quiz) closeQuiz(); if (playing) quiet();
+  const g = document.querySelector('#actor .plant').cloneNode(true); g.setAttribute('class', `plant k-${st.kind} m-happy`); g.style.setProperty('--droop', 0);
+  $('map').hidden = false; run(); purse(); map.show({ best: load('best', '[]'), cur: nextLevel(), from, hero: g.outerHTML, pass: PASS });
+}
+function closeMap() { map.stop(); $('map').hidden = true; $('land').replaceChildren(); run(); $('quizBtn').focus({ preventScroll: true }); }
+$('mapX').onclick = closeMap;
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('map').hidden && !$('shop').open) closeMap(); });
+async function startQuiz(level) {
+  if (thirsty()) return;
+  let L; try { L = await loadQ(); } catch (e) { console.error(e); if (!$('map').hidden) closeMap(); return speak(NET); }
+  if (!$('map').hidden) closeMap();
   quiz = { level, qs: shuffle(L[level].map((q, i) => ({ q, i }))), n: 0, res: [], won: 0 }; $('panel').hidden = true; $('quiz').hidden = false;
   render(); speak(pick(night() ? SAY.night : SAY.start)); ask();
 }
@@ -263,17 +277,17 @@ function ask() {
 function endQuiz() {
   const good = quiz.res.filter(r => r === 'yes').length, best = load('best', '[]'), was = best[quiz.level] || 0, pass = Math.max(good, was) >= PASS;
   if (good > was) { best[quiz.level] = good; localStorage.best = JSON.stringify(best); if (good === 5) { quiz.won += 5; earn(5); } }
-  quiz.n = 5; dots(); $('opts').hidden = $('why').hidden = true;
+  quiz.n = 5; quiz.pass = pass; dots(); $('opts').hidden = $('why').hidden = true;
   $('q').textContent = good >= PASS ? `${good} სწორია 5-დან. ლეველი გავლილია!` : `${good} სწორია 5-დან. გასავლელად 3 გჭირდება.`;
   $('won').hidden = !quiz.won; $('wonN').textContent = '+' + quiz.won;
-  $('qNext').textContent = pass ? 'შემდეგი ლეველი' : 'თავიდან ვცადო'; $('qAgain').hidden = !pass || Math.max(good, was) === 5;
+  $('qNext').textContent = pass ? 'გზის გაგრძელება' : 'თავიდან ვცადო'; $('qAgain').hidden = !pass || Math.max(good, was) === 5;
   speak(SAY.end[good === 5 ? 2 : good >= PASS ? 1 : 0]); render(); if (good >= PASS) three?.cheer(true);
 }
-$('quizBtn').onclick = () => startQuiz();
-$('qNext').onclick = () => { if (quiz.n >= 5) return startQuiz(); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
+$('quizBtn').onclick = () => openMap();
+$('qNext').onclick = () => { if (quiz.n >= 5) return quiz.pass ? openMap(quiz.level) : startQuiz(quiz.level); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
 $('qAgain').onclick = () => startQuiz(quiz.level);
 function closeQuiz() { quiz = null; $('quiz').hidden = true; $('panel').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); }
-$('quizX').onclick = closeQuiz;
+$('quizX').onclick = () => openMap();
 
 /* ---------- მაღაზია ---------- */
 const thumbs = {}, waiting = [];
@@ -302,7 +316,7 @@ function goods() {
     return s;
   }));
 }
-$('shopBtn').onclick = $('coins').onclick = () => { if (!three) return; goods(); $('shop').showModal(); };
+$('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; goods(); $('shop').showModal(); };
 $('shopX').onclick = () => $('shop').close();
 $('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); };
 function pots() {
@@ -324,6 +338,10 @@ $('leave').onclick = async () => {
   try { const r = await navigator.serviceWorker.getRegistration(), s = await r?.pushManager.getSubscription(); if (s) { await post('/api/leave', { code, endpoint: s.endpoint }); await s.unsubscribe(); } } catch (x) { console.error(x); }
 };
 
-for (const k of ['seen', 'score', 'wear']) localStorage.removeItem(k);
+{ // თაროს ნივთები აღარ არის: ნაყიდის ფოთლები ბრუნდება
+  const gone = { books: 30, lamp: 60, cat: 100, cup: 25, hedgehog: 75, globe: 90 }, own = load('own', '[]'), back = own.reduce((a, k) => a + (gone[k] || 0), 0);
+  if (back) { localStorage.own = JSON.stringify(own.filter(k => !gone[k])); localStorage.leaves = Number(localStorage.leaves || 0) + back; }
+}
+for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
 if (standalone) begin(); else { $(iOS ? 'ios' : 'android').hidden = false; $('skip').hidden = iOS; show('install'); }

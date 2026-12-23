@@ -158,3 +158,23 @@ header{gap:10px}header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellip
 body{transition:background 1.6s}.panel,.coins,.icon,.btn{transition:background 1.6s,color .6s}
 body[data-dry]{--wall:#8b9496;--sky1:#7f8b91;--sky2:#aeb5b6;--shelf:#6f625b;--shelf2:#5b504a;--floor:#cfcfc9;--card:#e2e2dd;--line:#b4b5af;--soft:#4b5557;--accent:#4c6259}
 body[data-dry][data-time=night]{--wall:#262b3b;--floor:#1b1e29;--card:#2a2e3c;--line:#444959;--soft:#b2b6c4;--accent:#b9b096;--on:#23252e}
+/* ლეველების რუკა */
+#map{position:absolute;inset:0;z-index:5;background:#a4da72;overflow:hidden}
+#land{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}#land::-webkit-scrollbar{display:none}
+.land{position:relative;width:390px;left:50%;margin-left:-195px}
+.ground,.fog{position:absolute;left:0;overflow:visible;pointer-events:none}.ground{top:0}.fog{top:0;z-index:3}
+.bar2{position:absolute;z-index:6;top:0;left:0;right:0;max-width:560px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 18px 0;display:flex;justify-content:space-between;pointer-events:none}
+.bar2 .icon,.bar2 .coins{background:var(--card)}
+.node{position:absolute;width:62px;height:62px;margin:-34px 0 0 -31px;padding:0;border:4px solid #fff;border-radius:50%;background:#ffb02e;color:#5b3200;box-shadow:0 6px 0 #c87a10;z-index:1;transition:transform .12s}
+.node b{font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.node:before{content:"";position:absolute;left:9px;right:9px;top:4px;height:15px;border-radius:50%;background:#fff;opacity:.38}
+.node:active{transform:translateY(4px);box-shadow:0 2px 0 #c87a10}
+.node span{position:absolute;left:50%;bottom:-17px;width:62px;margin-left:-31px;display:flex;justify-content:center}.node span svg{width:21px;height:21px;margin:0 -1px}.node span svg:nth-child(2){transform:translateY(4px)}
+.node.cur{width:74px;height:74px;margin:-40px 0 0 -37px;background:#f0457a;color:#fff;box-shadow:0 7px 0 #b3204f;z-index:2}.node.cur b{font-size:30px}
+.node.cur:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:5px solid #fff;animation:halo 1.7s ease-out infinite}
+.node.lock{background:#dbe5d8;color:#5d7263;border-color:#f3f7f1;box-shadow:0 6px 0 #9db3a0}.node.no{animation:shake .4s}
+.me{position:absolute;left:0;top:0;width:68px;height:88px;z-index:2;pointer-events:none;overflow:visible}
+.wave{animation:wave 3.4s ease-in-out infinite alternate}
+.drift{animation:drift 9s ease-in-out infinite alternate}.drift.back{animation-direction:alternate-reverse}
+@keyframes halo{to{transform:scale(1.45);opacity:0}}@keyframes wave{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}@keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(14px)}}
+body[data-time=night] #map:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:#16245c;opacity:.42}
