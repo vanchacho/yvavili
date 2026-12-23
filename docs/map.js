@@ -130,7 +130,7 @@ export function createMap(el, { onPick, calm }) {
       const paint = (c, w, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
       let nodes = '', petals = '';
       for (let i = 0; i <= top; i++) {
-        const b = best[i] || 0, s = b >= 5 ? 3 : b === 4 ? 2 : b >= pass ? 1 : 0, state = i === cur ? 'cur' : s ? 'done' : 'lock';
+        const b = best[i] || 0, s = b < pass(i) ? 0 : b >= 5 ? 3 : b === 4 ? 2 : 1, state = i === cur ? 'cur' : s ? 'done' : 'lock';
         if (i % 10 === 9) petals += `<g transform="translate(${roadX(i).toFixed(1)} ${y(i)})">${ring(9, a => `<circle cy="-33" r="15" fill="${state === 'lock' ? '#dfe8dc' : '#ff9fc0'}" transform="rotate(${a})"/>`)}</g>`;
         nodes += `<button class="node ${state}" data-l="${i}" style="left:${roadX(i).toFixed(1)}px;top:${y(i)}px" aria-label="ლეველი ${i + 1}${state === 'lock' ? ', დაკეტილია' : s ? `, ${s} ვარსკვლავი` : ''}"${state === 'lock' ? ' aria-disabled="true"' : ''}><b>${i + 1}</b>${s ? `<span>${star(1)}${star(s > 1)}${star(s > 2)}</span>` : ''}</button>`;
         if (gifts.includes(i + 1) && !s) { const left = roadX(i) > CX; nodes += `<span class="present" style="left:${(roadX(i) + (left ? -78 : 36)).toFixed(0)}px;top:${y(i) - 34}px">${present}</span>`; }

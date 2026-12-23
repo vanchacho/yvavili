@@ -184,7 +184,7 @@ function render() {
   const pot = POTBASE[st.pot] || st.pot || KINDS[st.kind].pot;
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
-  { const got = load('gifts', '[]'), g = three && GIFTS.find(g => !got.includes(g[0])), n = g ? g[0] - load('best', '[]').slice(0, g[0]).filter(x => x >= PASS).length : 0; $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : n > 0 ? `საჩუქრამდე ${n} ლეველი` : 'მოაგროვე ფოთლები'; }
+  { const got = load('gifts', '[]'), g = three && GIFTS.find(g => !got.includes(g[0])), n = g ? g[0] - load('best', '[]').slice(0, g[0]).filter((x, i) => x >= PASS(i)).length : 0; $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : n > 0 ? `საჩუქრამდე ${n} ლეველი` : 'მოაგროვე ფოთლები'; }
   { const c = localStorage.wallc; if (c && !dry()) body.style.setProperty('--wall', t === 'night' ? `color-mix(in srgb,${c} 38%,#101a40)` : c); else body.style.removeProperty('--wall'); }
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
@@ -307,7 +307,8 @@ $('photo').onclick = async () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 /* ლეველები და ფოთლები. got: რომელ კითხვებზე გაქვს უკვე ნაპასუხები (ფოთოლი ერთხელ იძლევა), best: საუკეთესო შედეგი */
-const PASS = 3, load = (k, d) => JSON.parse(localStorage[k] || d), loadQ = () => import('./questions.js').then(m => m.LEVELS);
+// რამდენი სწორი პასუხია საჭირო: ბოლო 20 ლეველში ხუთივე
+const PASS = i => i >= 80 ? 5 : 3, load = (k, d) => JSON.parse(localStorage[k] || d), loadQ = () => import('./questions.js').then(m => m.LEVELS);
 const purse = () => { $('leaves').textContent = $('leaves3').textContent = localStorage.leaves || 0; };
 const earn = n => { localStorage.leaves = Number(localStorage.leaves || 0) + n; purse(); if (n > 0) { const c = $('coins'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } };
 /* მზეები: მაქსიმუმ 20, საათში ერთი ემატება, თითო პასუხი ერთს ხარჯავს */
@@ -328,7 +329,7 @@ const MINE = ['pot', 'shape', 'skin'], worn = slot => MINE.includes(slot) ? st[s
 const wear = (slot, id) => { if (MINE.includes(slot)) { plants[sel][slot] = id || undefined; save(); } else if (id) localStorage[slot] = id; else localStorage.removeItem(slot); };
 
 /* საჩუქრები */
-const won = g => (load('best', '[]')[g[0] - 1] || 0) >= PASS;
+const won = g => (load('best', '[]')[g[0] - 1] || 0) >= PASS(g[0] - 1);
 function giveGift(g, then) {
   const [lv, slot, id, name] = g, t = GIFTS.indexOf(g) + 1;
   $('giftT').textContent = `მე\u2011${lv} ლეველის საჩუქარი!`; $('box').innerHTML = present; $('box').className = ''; $('box').hidden = false; $('prize').hidden = $('giftB').hidden = true; $('prize').className = 't' + t;
@@ -337,7 +338,7 @@ function giveGift(g, then) {
   $('giftOk').onclick = () => done(true); $('giftNo').onclick = () => done(false); $('gift').oncancel = e => e.preventDefault();
   $('gift').showModal();
 }
-const nextLevel = () => { const best = load('best', '[]'); for (const need of [PASS, 5]) for (let i = 0; i < 100; i++) if ((best[i] || 0) < need) return i; return Math.floor(Math.random() * 100); };
+const nextLevel = () => { const best = load('best', '[]'); for (const need of [PASS, () => 5]) for (let i = 0; i < 100; i++) if ((best[i] || 0) < need(i)) return i; return Math.floor(Math.random() * 100); };
 const map = createMap($('land'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, onPick: l => startQuiz(l) });
 const thirsty = () => { if (!dry()) return false; if (quiz) closeQuiz(); if (!$('map').hidden) closeMap(); three?.nope(); shown = mood(); speak(pick(SAY.locked, line)); return true; };
 function openMap(from) {
@@ -357,7 +358,7 @@ async function startQuiz(level) {
   if (!$('map').hidden) closeMap();
   const mid = load('mid', 'null'), old = mid?.level === level && mid.res.length < 5 ? mid : null; // დაწყებული ლეველი გრძელდება იქიდან, სადაც შეჩერდი
   quiz = { level, qs: (old?.order || shuffle([0, 1, 2, 3, 4])).map(i => ({ q: L[level][i], i })), n: old?.res.length || 0, res: old?.res || [], won: old?.won || 0, till: old?.till || 0 }; $('panel').hidden = true; $('quiz').hidden = false;
-  render(); speak(pick(night() ? SAY.night : SAY.start)); ask();
+  render(); speak(PASS(level) === 5 ? 'აქ ხუთივე სწორად უნდა უპასუხო!' : pick(night() ? SAY.night : SAY.start)); ask();
 }
 function dots() { $('dots').innerHTML = quiz.qs.map((_, i) => `<i class="${quiz.res[i] ?? (i === quiz.n ? 'now' : '')}"></i>`).join(''); $('dots').setAttribute('aria-label', `კითხვა ${Math.min(quiz.n + 1, 5)} / 5`); }
 function ask() {
@@ -395,13 +396,13 @@ function answer(o) { // o: დაჭერილი პასუხი, null: �
   $('qNext').textContent = quiz.n < 4 ? 'შემდეგი' : 'შედეგი'; $('qNext').hidden = false;
 }
 function endQuiz() {
-  const good = quiz.res.filter(r => r === 'yes').length, best = load('best', '[]'), was = best[quiz.level] || 0, pass = Math.max(good, was) >= PASS;
+  const good = quiz.res.filter(r => r === 'yes').length, best = load('best', '[]'), was = best[quiz.level] || 0, min = PASS(quiz.level), pass = Math.max(good, was) >= min;
   if (good > was) { best[quiz.level] = good; localStorage.best = JSON.stringify(best); if (good === 5) { quiz.won += 5; earn(5); } }
   localStorage.removeItem('mid'); quiz.n = 5; quiz.pass = pass; dots(); $('opts').hidden = $('why').hidden = true;
-  $('q').textContent = good >= PASS ? `${good} სწორია 5-დან. ლეველი გავლილია!` : `${good} სწორია 5-დან. გასავლელად 3 გჭირდება.`;
+  $('q').textContent = good >= min ? `${good} სწორია 5-დან. ლეველი გავლილია!` : `${good} სწორია 5-დან. გასავლელად ${min === 5 ? 'ხუთივე' : min} გჭირდება.`;
   $('won').hidden = !quiz.won; $('wonN').textContent = '+' + quiz.won;
   $('qNext').textContent = pass ? 'გზის გაგრძელება' : 'თავიდან ვცადო'; $('qAgain').hidden = !pass || Math.max(good, was) === 5;
-  speak(SAY.end[good === 5 ? 2 : good >= PASS ? 1 : 0]); render(); if (good >= PASS) three?.cheer(true);
+  speak(SAY.end[good === 5 ? 2 : good >= min ? 1 : 0]); render(); if (good >= min) three?.cheer(true);
 }
 $('quizBtn').onclick = () => openMap();
 $('qNext').onclick = () => { if (quiz.empty) return openMap(); if (quiz.n >= 5) return quiz.pass ? openMap(quiz.level) : startQuiz(quiz.level); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
