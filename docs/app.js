@@ -3,6 +3,7 @@ import { SAY, POTS } from './quiz.js';
 import { SHOP, POTBASE, GIFTS } from './shop.js';
 import { createMap, present } from './map.js';
 import * as music from './music.js';
+import { createTour } from './tour.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -221,9 +222,10 @@ async function askBell() {
 const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let prompt;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('doInstall').hidden = false; $('android').hidden = true; });
-$('doInstall').onclick = async () => { prompt.prompt(); await prompt.userChoice; $('doInstall').hidden = true; $('android').hidden = false; };
-const begin = () => moved && !SERVER ? many() : st ? home() : first();
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; $('doInstall').hidden = false; });
+$('doInstall').onclick = async () => { prompt.prompt(); await prompt.userChoice; $('doInstall').hidden = true; };
+const tour = createTour($('tour'), { ios: iOS, calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
+const begin = () => { tour.stop(); return moved && !SERVER ? many() : st ? home() : first(); };
 $('skip').onclick = begin;
 $('toCode').onclick = () => { show('pair'); $('code').focus(); };
 $('back').onclick = () => show('wifi');
@@ -466,4 +468,4 @@ $('leave').onclick = async () => {
 }
 for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
-if (standalone) begin(); else { $(iOS ? 'ios' : 'android').hidden = false; $('skip').hidden = iOS; show('install'); }
+if (standalone) begin(); else { $('skip').hidden = iOS; show('install'); tour.start(); }
