@@ -1,6 +1,6 @@
 import { KINDS, CATS, GROUP, TITLE, WET, isNight, linesFor, pick } from './lines.js';
 import { SAY, POTS } from './quiz.js';
-import { SHOP, POTBASE, GIFTS } from './shop.js';
+import { SHOP, TABS, POTBASE, GIFTS } from './shop.js';
 import { createMap, present } from './map.js';
 import * as music from './music.js';
 import { createTour } from './tour.js';
@@ -188,7 +188,7 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
   if (playing && (playing.night !== night() || dry())) quiet();
-  three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, wallc: localStorage.wallc, fx: localStorage.fx, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
+  three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, wallc: localStorage.wallc, fx: localStorage.fx, win: localStorage.win, frame: localStorage.frame, curtain: localStorage.curtain, pet: localStorage.pet, decor: localStorage.decor, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
   $('title').textContent = label(plants, sel);
   const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
   for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
@@ -279,7 +279,7 @@ $('noMeet').onclick = home;
 $('allow').onclick = e => busy(e.target, 'bell', async () => { await askBell(); home(); });
 $('later').onclick = home;
 $('bellBtn').onclick = async e => { e.target.disabled = true; try { await askBell(); } catch (x) { console.error(x); $('last').textContent = NET; } e.target.disabled = false; if (Notification.permission !== 'default') render(); };
-$('plantBtn').onclick = e => { const a = $('actor'); a.classList.remove('poke'); void a.getBoundingClientRect(); a.classList.add('poke'); if (quiz) return three?.poke(); if (plants.length > 1) { const i = three && e.detail ? three.near(e) : (sel + 1) % plants.length; if (i !== sel) return choose(i); } three?.poke(); say(mood()); };
+$('plantBtn').onclick = e => { const a = $('actor'); a.classList.remove('poke'); void a.getBoundingClientRect(); a.classList.add('poke'); const pal = e.detail && three?.touch(e); if (pal) { a.classList.remove('poke'); if (pal.word && !quiz) speak(pal.word); return; } if (quiz) return three?.poke(); if (plants.length > 1) { const i = three && e.detail ? three.near(e) : (sel + 1) % plants.length; if (i !== sel) return choose(i); } three?.poke(); say(mood()); };
 
 /* ---------- ქვიზი ---------- */
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -309,7 +309,7 @@ const MAXSUN = 20;
 function sun(spend = 0) {
   const t = Date.now(), s = load('suns', 'null') || { n: MAXSUN, t }; if (s.t > t) s.t = t;
   const k = Math.floor((t - s.t) / H); s.n = Math.min(MAXSUN, s.n + k); s.t += k * H; if (s.n >= MAXSUN) s.t = t;
-  s.n = Math.max(0, s.n - spend); localStorage.suns = JSON.stringify(s); $('sunN').textContent = $('sunN2').textContent = s.n;
+  s.n = localStorage.trial ? MAXSUN : Math.max(0, s.n - spend); localStorage.suns = JSON.stringify(s); $('sunN').textContent = $('sunN2').textContent = s.n;
   return { n: s.n, wait: s.t + H - t };
 }
 const clock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -414,17 +414,20 @@ function drawThumb() { waiting[0](); waiting.shift(); if (waiting.length) setTim
 const leafIcon = document.querySelector('#coins .lf').outerHTML;
 // რომელ მცენარეს ეხება: ჩანს, როცა ერთზე მეტია
 const chips = (id, then) => $(id).replaceChildren(...(plants.length > 1 ? plants : []).map((p, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label(plants, i); b.setAttribute('aria-pressed', i === sel); b.onclick = () => { choose(i); then(); }; return b; }));
+let tab = 'live';
 function goods() {
-  chips('chips2', goods);
+  $('tabs').replaceChildren(...TABS.map(([id, name]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', id === tab); b.onclick = () => { tab = id; goods(); $('shop').scrollTo(0, 0); $('tabs').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
+  { const T = $('tabs'), b = T.querySelector('[aria-pressed=true]'); T.scrollLeft = b.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; }
+  const mine = tab === 'pot' || tab === 'gift'; if (mine) chips('chips2', goods); else $('chips2').replaceChildren();
   const own = load('own', '[]'), cash = Number(localStorage.leaves || 0);
-  const group = (title, cards) => { const s = document.createElement('section'), g = document.createElement('div'); s.innerHTML = `<h3>${title}</h3>`; g.className = 'goods'; g.append(...cards); s.append(g); return s; };
+  const group = (title, cards, note) => { const s = document.createElement('section'), g = document.createElement('div'); s.innerHTML = `<h3>${title}</h3>${note ? `<p class="soft">${note}</p>` : ''}`; g.className = 'goods'; g.append(...cards); s.append(g); return s; };
   const card = (slot, id, name, price, has) => {
     const on = worn(slot) === id, c = document.createElement('div'), n = document.createElement('span'), b = document.createElement('button');
     c.className = 'good' + (on ? ' on' : ''); n.textContent = name; b.dataset.id = id;
     if (has) { b.className = 'alt'; b.textContent = on ? 'მოხსნა' : 'დადგმა'; b.setAttribute('aria-label', `${name}: ${b.textContent}`); }
     else { b.innerHTML = leafIcon + price; b.disabled = cash < price; b.setAttribute('aria-label', `${name}: ყიდვა, ${price} ფოთოლი`); }
     b.onclick = () => {
-      if (!has) { const now = load('own', '[]'); if (now.includes(id) || Number(localStorage.leaves || 0) < price) return; localStorage.own = JSON.stringify([...now, id]); earn(-price); speak(pick(SAY.buy, line)); }
+      if (!has) { const now = load('own', '[]'); if (now.includes(id) || Number(localStorage.leaves || 0) < price) return; localStorage.own = JSON.stringify([...now, id]); earn(-price); speak(pick(slot === 'pet' ? SAY.pal : MINE.includes(slot) ? SAY.buy : SAY.room, line)); }
       wear(slot, on ? '' : id);
       render(); goods(); $('goods').querySelector(`[data-id=${id}]`).focus({ preventScroll: true });
     };
@@ -432,26 +435,28 @@ function goods() {
   };
   const got = GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(([, slot, id, name]) => card(slot, id, name, 0, true)), next = GIFTS[got.length];
   if (next) { const c = document.createElement('div'); c.className = 'good'; c.innerHTML = `<div class="q">${present}</div><span>საჩუქარი</span><span class="soft">ლეველი ${next[0]}</span>`; got.push(c); }
-  $('goods').replaceChildren(group('საჩუქრები', got), ...SHOP.map(({ slot, title, items }) => group(title, items.map(([id, name, price]) => card(slot, id, name, price, own.includes(id))))));
+  $('goods').replaceChildren(...(tab === 'gift' ? [group('საჩუქრები', got)] : SHOP.filter(q => q.tab === tab).map(({ slot, title, items, note }) => group(title, items.map(([id, name, price]) => card(slot, id, name, price, own.includes(id))), note))));
 }
 /* ---------- მოვლის ბარათი და კალენდარი ---------- */
-const CI = (d, c) => `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const CIC = { sun: CI('<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>', '#d98200'), water: CI('<path d="M12 3c4 5 6.500 7.800 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10.800 8 8 12 3Z"/>', '#2b86c9'), temp: CI('<path d="M9.500 13.500V5a2.500 2.500 0 0 1 5 0v8.500a4.500 4.500 0 1 1-5 0Z"/><path d="M12 9v8"/>', '#d2553c'), plus: CI('<path d="M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20Z"/>', '#c94f7c'), tip: CI('<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.8.7-1 1.500-1 2.500H9c0-1-.2-1.800-1-2.500Z"/>', '#7a5bc7'), pet: CI('<path d="M12 12.500c-3 0-5 2.500-5 5 0 2 1.500 3 3 2.500a7 7 0 0 1 4 0c1.500.5 3-.5 3-2.500 0-2.500-2-5-5-5Z"/><path d="M5 10.500v.1M9 6.500v.1M15 6.500v.1M19 10.500v.1" stroke-width="4"/>', 'currentColor') };
+const DROPS = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1.500C16.500 8 22 12 22 17.500a10 10 0 0 1-20 0C2 12 7.500 8 12 1.500Z"/></svg>';
+const sunArt = n => `<svg class="sunA" viewBox="0 0 64 64" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<path d="M32 5v8" stroke="#f3a712" stroke-width="5" stroke-linecap="round" transform="rotate(${i * 45} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="14.500" fill="#ffc83d"/><path d="M27 31v.1M37 31v.1" stroke="#6b3d00" stroke-width="3.600" stroke-linecap="round"/><path d="M28.500 35.500q3.500 3.500 7 0" fill="none" stroke="#6b3d00" stroke-width="2.200" stroke-linecap="round"/>${n < 3 ? `<path d="M${n === 2 ? 34 : 18} 58a9 9 0 0 1 0-18 13 13 0 0 1 24-2 10 10 0 0 1 3 20Z" fill="#fff" stroke="#c9d6dd" stroke-width="2"/>` : ''}</svg>`;
 function care() {
   chips('chips3', care);
-  const c = CARE[st.kind] || CARE.other, [sun, where] = LIGHT[c.light], [cls, pet] = PET[c.pet], every = d => d === '0' ? 'არ მორწყო' : d === '1-2' ? 'ყოველ 1-2 დღეში' : `${d} დღეში ერთხელ`;
-  const item = (i, h, b, s = '') => `<div class="ci"><span class="cic">${CIC[i]}</span><div><h3>${h}</h3><strong>${b}</strong>${s ? `<span>${s}</span>` : ''}</div></div>`;
-  $('careIn').innerHTML = `<div class="careH">${pic(st.kind)}<h2 id="careT">${KINDS[st.kind].type}</h2></div>
-${item('sun', 'მზე', sun, where)}${item('water', 'წყალი', `ზაფხულში ${every(c.summer)}`, `ზამთარში ${every(c.winter)}. ერთ ჯერზე დაახლოებით ${c.ml} მლ, 15 სმ-იან ქოთანზე`)}${item('temp', 'სითბო', `${c.temp} °C`)}
-<div class="ci"><span class="cic">${CIC.plus}</span><div><h3>დადებითი მხარეები</h3><ul>${c.pros.map(p => `<li>${p}</li>`).join('')}</ul></div></div>
-${item('tip', 'რჩევა', c.tip)}<div class="ci pet ${cls}"><span class="cic">${CIC.pet}</span><div><strong>${pet}</strong></div></div>
-<p class="soft">რწყვის დღეები საშუალოა, სენსორი უფრო ზუსტია. წყარო: NC State Extension და ASPCA.</p>`;
+  const c = CARE[st.kind] || CARE.other, sun = LIGHT[c.light], [cls, pet] = PET[c.pet], lvl = { S: 3, H: 2, B: 1, L: 0 }[c.light], [t0, t1] = c.temp.split('-').map(Number);
+  // რამდენ დღეში ერთხელ: დიდი ციფრი, რომ ერთი შეხედვით ჩანდეს
+  const every = (d, name, k) => `<div class="wt ${k}"><span>${name}</span>${d === '0' ? '<strong>0</strong><em>არ მორწყო</em>' : `<strong>${d}</strong><em>დღეში ერთხელ</em>`}</div>`;
+  $('careIn').innerHTML = `<div class="cHero">${pic(st.kind)}<div><h2 id="careT">${KINDS[st.kind].type}</h2><p>${c.tip}</p></div></div>
+<section class="cSun l${lvl}">${sunArt(lvl)}<strong>${sun}</strong></section>
+<section aria-label="მორწყვა"><div class="wts">${every(c.summer, 'ზაფხულში', 'su')}${every(c.winter, 'ზამთარში', 'wi')}<div class="wt ml">${DROPS}<strong>${c.ml}</strong><em>მლ</em></div></div></section>
+<section aria-label="სითბო"><div class="th"><i style="left:${t0 / 40 * 100}%;right:${100 - t1 / 40 * 100}%"></i><b style="left:${t0 / 40 * 100}%">${t0}°</b><b style="left:${t1 / 40 * 100}%">${t1}°</b></div></section>
+<section class="cPro" aria-label="დადებითი მხარეები"><ul>${c.pros.map(p => `<li>${p}</li>`).join('')}</ul></section>
+<p class="cPet ${cls}">${pet}</p>`;
 }
 $('careBtn').onclick = () => { if (quiz) return; care(); $('care').showModal(); $('care').scrollTo(0, 0); };
 const cal = createCalendar($('calIn'), () => ({ log: history(), dry: dry(), since: drySince(), now: now() }));
 $('calBtn').onclick = () => { cal.open(); $('cal').showModal(); $('cal').scrollTo(0, 0); };
 for (const [d, x] of [['care', 'careX'], ['cal', 'calX']]) { $(x).onclick = () => $(d).close(); $(d).onclick = e => { if (e.target === $(d)) $(d).close(); }; }
-$('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; goods(); $('shop').showModal(); };
+$('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; $('shop').showModal(); goods(); $('shop').scrollTo(0, 0); };
 $('shopX').onclick = () => $('shop').close();
 $('shop').onclick = e => { if (e.target === $('shop')) $('shop').close(); };
 function pots() {
@@ -464,7 +469,7 @@ function walls() {
   $('walls').replaceChildren(...WALLS.map(([c, name]) => { const b = document.createElement('button'); b.type = 'button'; b.className = c ? 'pot' : 'pot auto'; if (c) b.style.background = c; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', c === (localStorage.wallc || '')); b.onclick = () => { wear('wallc', c); walls(); render(); }; return b; }));
 }
 function sheet() {
-  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
+  chips('chips1', sheet); pots(); walls(); setKind('k2', st.kind); clearFind('k2'); $('swap').open = false; $('nowKind').innerHTML = pic(st.kind) + `<span>${KINDS[st.kind].type}</span>`; $('tests').hidden = !st.demo; $('tAll').textContent = localStorage.trial ? 'ჩემს თამაშზე დაბრუნება' : 'ყველაფრის გახსნა'; $('tNight').textContent = night() ? 'გაღვიძება' : 'დაძინება';
   $('add').hidden = plants.length >= MAX; $('del').hidden = plants.length < 2; $('leave').hidden = !SERVER;
 }
 $('gear').onclick = () => { sheet(); $('sheet').showModal(); };
@@ -483,6 +488,20 @@ $('saveSheet').onclick = async () => {
 const test = async m => { $('sheet').close(); try { update(await post('/api/demo/set', { code: dev.code, moisture: m })); } catch { $('last').textContent = NET; } };
 $('tDry').onclick = () => { forceNight = false; test(4); };
 $('tWater').onclick = () => { forceNight = false; test(st.moisture > 60 ? 100 : 74); };
+// სატესტო რეჟიმი: ყველაფერი გახსნილია, ნამდვილი შედეგი კი შენახული რჩება
+$('tAll').onclick = () => {
+  const K = ['best', 'gifts', 'own', 'leaves', 'suns', 'got', 'mid'], was = localStorage.trial;
+  if (was) {
+    const b = JSON.parse(was); for (const k of K) b[k] === undefined ? localStorage.removeItem(k) : localStorage[k] = b[k]; localStorage.removeItem('trial');
+    const mine = [...load('own', '[]'), ...GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(g => g[2])], all = [...SHOP.flatMap(q => q.items.map(x => [q.slot, x[0]])), ...GIFTS.map(g => [g[1], g[2]])].filter(x => !mine.includes(x[1]));
+    for (const [slot, id] of all) if (MINE.includes(slot)) plants.forEach(p => { if (p[slot] === id) delete p[slot]; }); else if (localStorage[slot] === id) localStorage.removeItem(slot);
+    save();
+  } else {
+    localStorage.trial = JSON.stringify(Object.fromEntries(K.map(k => [k, localStorage[k]])));
+    localStorage.best = JSON.stringify([...Array(99).fill(5), 0]); localStorage.gifts = JSON.stringify(GIFTS.map(g => g[0])); localStorage.own = JSON.stringify(SHOP.flatMap(q => q.items.map(x => x[0]))); localStorage.leaves = 9999; localStorage.removeItem('mid');
+  }
+  $('sheet').close(); sun(); purse(); render(); speak(was ? 'შენი თამაში დაბრუნდა!' : 'ყველაფერი ღიაა, ითამაშე!');
+};
 $('tNight').onclick = () => { forceNight = !night(); $('sheet').close(); render(); };
 if (!SERVER) { $('testNote').textContent = 'ტესტი. შეტყობინება დაახლოებით 6 წამში მოვა. აპი ღია დატოვე.'; }
 $('leave').onclick = async () => {
