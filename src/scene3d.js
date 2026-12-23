@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { santaTex, FRAMES } from './santa.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { KINDS } from '../docs/lines.js';
 import { LOOK, paints, tools } from './plants.js';
@@ -125,6 +126,16 @@ export function createScene(canvas, { calm = false } = {}) {
   for (const [x, y, z, s] of [[-1.4, 4.6, -8, .8], [2.2, 3.7, -9, 1], [-3.6, 3.2, -10, 1.1]]) { const g = new THREE.Group(); for (const [a, b, r] of [[-.7, 0, .42], [-.2, .2, .58], [.42, .1, .48], [.85, -.04, .32]]) mesh(sph, cloudM, g, a, b, 0, false).scale.set(r, r * .85, r * .7); g.position.set(x, y, z); g.scale.setScalar(s); g.userData.x = x; clouds.push(g); out.add(g); }
   const pts = (n, spread, size, op) => { const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(spread(), i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ map: glow, color: '#fff', size, transparent: true, opacity: op, depthWrite: false })); p.frustumCulled = false; out.add(p); return p; };
   const stars = [pts(45, () => [rnd(-5, 5), rnd(1.6, 8), -13], .26, 1), pts(45, () => [rnd(-5, 5), rnd(1.6, 8), -13], .2, 1)];
+  // სანტა ხანდახან შორს გადაფრინდება
+  const santa = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.0625), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); santa.visible = false; out.add(santa);
+  const ride = { wait: 7, t: -1, dir: 1, y: 3 };
+  function fly2(dt, n) {
+    if (!st.festive || !amp || gloomy) { santa.visible = false; ride.t = -1; ride.wait = max(ride.wait, 5); return; }
+    if (ride.t < 0) { if ((ride.wait -= dt) > 0) return; if (!santa.material.map) { santa.material.map = santaTex(); santa.material.needsUpdate = true; } ride.t = 0; ride.dir *= -1; ride.y = rnd(2.7, 3.3); santa.visible = true; }
+    ride.t += dt; const q = ride.t / 13, d = ride.dir, X = 5.6; if (q >= 1) { santa.visible = false; ride.t = -1; ride.wait = rnd(30, 60); return; }
+    santa.position.set(d * X * (q * 2 - 1), ride.y + sin(q * PI) * .75 + sin(ride.t * 2.2) * .05, -10.6); santa.scale.x = d; santa.rotation.z = d * (cos(q * PI) * .16 + sin(ride.t * 2.2) * .02);
+    const f = Math.floor(ride.t * 13) % FRAMES, m = santa.material; m.map.offset.set(f % 2 / 2, 1 - (Math.floor(f / 2) + 1) / (FRAMES / 2)); m.color.set(n ? '#b9c4ee' : '#ffffff');
+  }
   const snow = pts(150, () => [rnd(-3.5, 3.5), rnd(0, 6), rnd(-7, -3)], .15, .95);
 
   /* ახალი წლის ნათურები */
@@ -425,7 +436,7 @@ export function createScene(canvas, { calm = false } = {}) {
     moon.position.set(1.35, moon.position.y + ((n ? 4.9 : 11) - moon.position.y) * k, -12.4);
     clouds.forEach((c, i) => { c.position.x = c.userData.x + sin(t * .07 + i * 2) * 1.3 * amp; }); cloudM.opacity += ((n ? .22 + .4 * gloom : .95) - cloudM.opacity) * k; cloudM.color.set('#ffffff').lerp(C('#6d7780'), gloom); clouds.forEach((c, i) => c.scale.setScalar([.8, 1, 1.1][i] * (1 + .55 * gloom)));
     stars.forEach((s, i) => { s.visible = n; s.material.opacity = .7 + .3 * sin(t * 1.6 + i * PI); });
-    snow.visible = st.festive; if (st.festive && amp) { const a = snow.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.45 + i % 5 * .09); if (y < 0) y = 6; a.setY(i, y); a.setX(i, a.getX(i) + sin(t + i) * dt * .12); } a.needsUpdate = true; }
+    fly2(dt, n); snow.visible = st.festive; if (st.festive && amp) { const a = snow.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (.45 + i % 5 * .09); if (y < 0) y = 6; a.setY(i, y); a.setX(i, a.getX(i) + sin(t + i) * dt * .12); } a.needsUpdate = true; }
     lights.visible = st.festive; bulbM.forEach((m, i) => { const on = (.5 + .5 * sin(t * 1.5 + i * PI / 2) ** 2) * (1 - .35 * gloom); m.emissiveIntensity = (n ? 2.6 : 1.7) * on; haloM[i].opacity = (n ? .8 : .62) * on; coreM[i].opacity = on; });
 
     const [gw, gh] = need(pots.length), kz = first ? 1 : 1 - exp(-dt * 4); cur.w += (gw - cur.w) * kz; cur.h += (gh - cur.h) * kz;
