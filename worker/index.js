@@ -6,7 +6,7 @@ import { answer, prompt, valid } from './chat.js';
 import { newKeys, send } from './push.js';
 
 const SITE = 'https://vanchacho.github.io';
-const PER = 80, ALL = 750; // პასუხი დღეში
+const PER = 80, ALL = 650; // პასუხი დღეში
 const HOUR = 3600e3, DAY = 24 * HOUR, OFFLINE = 26 * HOUR;
 const ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
