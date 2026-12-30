@@ -80,10 +80,19 @@ const setKind = (n, k) => { document.querySelector(`[name=${n}][value=${k}]`).ch
 let three = null, quiz = null, playing = null;
 const load3d = import('./scene3d.js').then(m => {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('webgl2');
-  three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
+  three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, onEdge: c => { edge = c; bar(); } });
   $('shopBtn').hidden = false; three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
-const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden && $('match').hidden ? three.start() : three.stop(); };
+// ტელეფონის ზედა ზოლი (საათი, ბატარეა) იმავე ფერშია, რაც აპის ზედა კიდე
+let edge = '', barWas = '', barPx;
+function bar() {
+  let c = !$('match').hidden ? play?.edge || 'rgb(23,61,44)' : !$('map').hidden ? 'rgb(147,178,124)' : document.body.dataset.screen === 'home' ? three && edge || getComputedStyle(document.body).getPropertyValue('--wall').trim() : getComputedStyle(document.body).getPropertyValue('--floor').trim();
+  const dim = [...document.querySelectorAll('dialog[open]')].some(d => d.id !== 'shop'); if (c + dim === barWas) return; barWas = c + dim;
+  const g = barPx ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true }); g.fillStyle = c; g.fillRect(0, 0, 1, 1); if (dim) { g.fillStyle = 'rgb(10 18 30/.5)'; g.fillRect(0, 0, 1, 1); }
+  const v = `rgb(${[...g.getImageData(0, 0, 1, 1).data].slice(0, 3).join()})`; document.body.style.setProperty('--bar', c); document.body.style.backgroundColor = v; document.querySelector('meta[name=theme-color]').content = v;
+}
+for (const d of document.querySelectorAll('dialog')) new MutationObserver(bar).observe(d, { attributes: true, attributeFilter: ['open'] });
+const run = () => { bar(); if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden && $('match').hidden ? three.start() : three.stop(); };
 const fit = () => { const p = $('shop').open ? $('shop') : quiz ? $('quiz') : $('panel'); if (p.id === 'panel' && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
@@ -186,7 +195,7 @@ function render() {
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
   body.toggleAttribute('data-dry', dry()); $('quizBtn').disabled = $('matchBtn').disabled = dry(); $('gWait').hidden = !dry(); purse();
   { const c = localStorage.wallc; if (c && !dry()) body.style.setProperty('--wall', t === 'night' ? `color-mix(in srgb,${c} 38%,#101a40)` : c); else body.style.removeProperty('--wall'); }
-  document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
+  bar();
   if (dry() && !$('map').hidden) closeMap();
   if (playing && (playing.night !== night() || dry())) quiet();
   three?.set({ time: t, festive: festive(), sel, wall: localStorage.wall, wallc: localStorage.wallc, fx: localStorage.fx, win: localStorage.win, frame: localStorage.frame, curtain: localStorage.curtain, pet: localStorage.pet, decor: localStorage.decor, plants: plants.map(p => ({ kind: p.kind, mood: quiz && face === 'sleep' ? 'ok' : face, droop, pot: p.pot, shape: p.shape, skin: p.skin })) });
@@ -412,7 +421,7 @@ $('games').onclick = e => { if (e.target === $('games')) $('games').close(); };
 $('quizBtn').onclick = () => { $('games').close(); openMap(); };
 
 /* ---------- ყვავილობანა ---------- */
-$('gPic').innerHTML = [0, 1, 4, 2].map(i => `<img src="${uri(ART[i])}" alt="">`).join('');
+$('gPic').innerHTML = [0, 1, 4, 3].map(i => `<i style="--r:${i}"></i>`).join('');
 const m3 = () => load('m3', '[]'), matchNext = () => { const b = m3(); for (let i = 0; i < 100; i++) if (!b[i]) return i; return 99; };
 let play = null, mLevel = 0, moreUsed = 0;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -420,17 +429,18 @@ function openRoad(from) {
   if (thirsty()) return; road = 'match'; $('suns2').hidden = true; purse();
   $('map').hidden = false; run(); map.show({ best: m3().map(s => s ? s + 2 : 0), cur: matchNext(), from, hero: heroArt(), pass: () => 3, night: night() });
 }
+const icons = {}, pic3 = k => play && (icons[k] ||= play.icon(k));
 function aims(left, moves, soil, stones) {
   $('mMoves').textContent = moves; $('mMoves').classList.toggle('few', moves <= 5);
-  if (left) aims.left = left; const L = Object.entries(aims.left).map(([k, n]) => [uri(ART[k]), n]), dirt = soil.reduce((a, b) => a + b, 0);
-  if (dirt || aims.soil) { aims.soil = 1; L.push([uri(SOIL), dirt]); } if (stones || aims.stone) { aims.stone = 1; L.push([uri(STONE[1]), stones]); }
+  if (left) aims.left = left; const L = Object.entries(aims.left).map(([k, n]) => [pic3(k) || uri(ART[k]), n]), dirt = soil.reduce((a, b) => a + b, 0);
+  if (dirt || aims.soil) { aims.soil = 1; L.push([pic3('soil') || uri(SOIL), dirt]); } if (stones || aims.stone) { aims.stone = 1; L.push([pic3('s2') || uri(STONE[1]), stones]); }
   while ($('aim').children.length < L.length) { const d = document.createElement('span'); d.innerHTML = '<img alt=""><b></b>'; $('aim').append(d); }
   L.forEach(([src, n], i) => { const d = $('aim').children[i], [im, b] = d.children, t = n > 0 ? String(n) : '✓'; if (im.src !== src) im.src = src; if (b.textContent !== t) { b.textContent = t; d.classList.toggle('ok', n <= 0); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); } });
 }
 async function startMatch(level) {
   if (thirsty()) return; if (!$('map').hidden) closeMap(); if (playing) quiet();
   mLevel = level; moreUsed = 0; aims.soil = aims.stone = 0; $('aim').replaceChildren(); $('mEnd').hidden = true; $('match').hidden = false; run(); $('mLvl').textContent = 'ლეველი ' + (level + 1); $('mute').setAttribute('aria-pressed', localStorage.mute !== '1');
-  play ||= createPlay($('board'), { calm, on: { goals: aims, end: matchEnd } }); await play.start(level);
+  play ||= createPlay($('board'), { calm, bg: $('bg'), on: { goals: aims, end: matchEnd, edge: bar } }); await play.start(level); bar();
 }
 function matchEnd({ won, stars }) {
   const b = m3(), was = b[mLevel] || 0; let gain = 0;

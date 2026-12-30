@@ -1,0 +1,61 @@
+// „ყვავილობანას“ სამგანზომილებიანი ნაწილები: ერთხელ იხატება რამდენიმე კუთხიდან და თამაში მზა სურათებს იყენებს
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+const { sin, cos, PI, sqrt, abs, pow } = Math, C = h => new THREE.Color(h);
+export const FRAMES = 12, ROWS = ['0', '1', '2', '3', '4', '5', 'r', 's2', 's1', 'soil', 'h', 'b'];
+
+const mat = (o = {}) => new THREE.MeshPhysicalMaterial({ roughness: .36, clearcoat: .55, clearcoatRoughness: .28, vertexColors: true, ...o });
+const plain = (c, o = {}) => mat({ color: c, vertexColors: false, ...o });
+/* ფურცელი: სქელი, მოღუნული. y ფუძიდან წვერამდე */
+function petal({ w = .3, l = .7, t = .07, cup = .3, curl = 0, wide = .8, a = '#900', b = '#f66', crease = 0 }) {
+  const g = new THREE.SphereGeometry(1, 22, 18), p = g.attributes.position, c = new Float32Array(p.count * 3), A = C(a), B = C(b), q = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), v = pow((p.getY(i) + 1) / 2, wide), z = p.getZ(i), X = x * w; p.setXYZ(i, X, v * l, z * t + cup * v * v * l + curl * X * X / w - crease * Math.exp(-X * X * 900 * .09 / (w * w)) * (z > 0 ? t : 0)); q.copy(A).lerp(B, pow(v, .9)); q.toArray(c, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+}
+const add = (g, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+const whorl = (g, n, geo, m, { tilt = .2, off = 0, z = 0, r = 0, s = 1 }) => { for (let i = 0; i < n; i++) { const a = new THREE.Group(); a.rotation.z = (i + off) / n * PI * 2; a.position.z = z; g.add(a); const o = add(a, geo, Array.isArray(m) ? m[i % m.length] : m, 0, r, 0); o.rotation.x = tilt; o.scale.setScalar(s); } };
+const ball = new THREE.SphereGeometry(1, 28, 20), tube = (pts, r, m, g) => add(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), 28, r, 8), m);
+
+const MAKE = {
+  0: g => { const m = mat({ roughness: .42 }), P = (w, l, cup, a, b, curl) => petal({ w, l, cup, a, b, curl, t: .06, wide: .62 });
+    whorl(g, 5, P(.47, .9, .12, '#7c0a28', '#f23c62', .25), m, { tilt: .12 }); whorl(g, 5, P(.42, .74, .3, '#6d0822', '#dd2850', .4), m, { tilt: .34, off: .5, z: .1 }); whorl(g, 4, P(.36, .56, .5, '#5c061c', '#c81f45', .7), m, { tilt: .62, off: .2, z: .2 }); whorl(g, 3, P(.27, .42, .6, '#4c0416', '#b8183c', 1.1), m, { tilt: .95, off: .6, z: .26 });
+    const s = []; for (let i = 0; i <= 26; i++) { const u = i / 26, a = u * PI * 3.6; s.push([cos(a) * .15 * u, sin(a) * .15 * u, .62 - u * .1]); } tube(s, .035, plain('#c8244a'), g); add(g, ball, plain('#7d0c2a'), 0, 0, .4).scale.set(.2, .2, .18); },
+  1: g => { const m = mat({ roughness: .45 }), a = petal({ w: .15, l: .93, cup: .1, t: .05, wide: .8, a: '#d47f06', b: '#ffb91c' }), b = petal({ w: .15, l: .8, cup: .24, t: .05, wide: .8, a: '#e08c0c', b: '#ffcb35' });
+    whorl(g, 15, a, m, { tilt: .06 }); whorl(g, 15, b, m, { tilt: .16, off: .5, z: .08 }); add(g, ball, plain('#4a2811', { roughness: .8, clearcoat: 0 }), 0, 0, .1).scale.set(.4, .4, .24);
+    const n = 120, I = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), plain('#ffffff', { roughness: .6, clearcoat: .2 }), n), d = new THREE.Object3D(); for (let i = 0; i < n; i++) { const r = .385 * sqrt((i + .5) / n), t = i * 2.39996; d.position.set(cos(t) * r, sin(t) * r, .1 + .24 * sqrt(Math.max(0, 1 - r * r / .16))); d.scale.setScalar(.024); d.updateMatrix(); I.setMatrixAt(i, d.matrix); I.setColorAt(i, C(r > .27 ? '#e09a2f' : r > .15 ? '#7a441c' : '#9db04a')); } I.castShadow = true; g.add(I); },
+  2: g => { const h = new THREE.Group(); h.rotation.z = -.66; h.position.set(-.55, -.72, 0); g.add(h); const L = 1.86, W = .58; add(h, petal({ w: W, l: L, t: .12, cup: .02, curl: .42, wide: 1.06, a: '#0b4f2b', b: '#46b04a', crease: .5 }), mat({ roughness: .3, clearcoat: .8 }));
+    const v = plain('#d4f3b0', { roughness: .5 }), Z = (x, y) => .118 + .02 * (y / L) ** 2 * L + .42 * x * x / W; tube([[0, -.2, 0], [0, .1, .06], [0, L * .5, Z(0, .9)], [0, L * .93, .05]], .03, v, h);
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const y = .42 + i * .3, e = [.4, .42, .34, .2][i]; tube([[0, y, Z(0, y)], [s * e * .5, y + .13, Z(e * .5, y) - .015], [s * e, y + .3, Z(e, y) - .07]], .016, v, h); } },
+  3: g => { const p = []; for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * PI; p.push(new THREE.Vector2(.84 * sin(a) * pow(sin(a / 2), 1.35), .98 * cos(a) + .02)); } const o = add(g, new THREE.LatheGeometry(p.reverse(), 48), plain('#1f8fe0', { roughness: .06, clearcoat: 1, clearcoatRoughness: .03, emissive: '#0a4f9c', emissiveIntensity: .35, envMapIntensity: 1.6 })); o.material.side = 2;
+    add(g, ball, new THREE.MeshBasicMaterial({ color: '#8fdcff', transparent: true, opacity: .5 }), .1, -.52, .54).scale.set(.34, .16, .06); const k = add(g, ball, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .92 }), -.24, -.05, .58); k.scale.set(.075, .2, .04); k.rotation.z = -.32; add(g, ball, k.material, -.29, -.36, .5).scale.set(.055, .06, .04); g.children.forEach(c => { if (c !== o) c.castShadow = c.receiveShadow = false; }); },
+  4: g => { const m = mat({ roughness: .38 }); whorl(g, 5, petal({ w: .46, l: .97, cup: .14, t: .07, wide: .66, a: '#2d0d78', b: '#8347e0', curl: .22, crease: .35 }), m, { tilt: .08 }); whorl(g, 5, petal({ w: .13, l: .5, cup: .12, t: .04, a: '#fff0a8', b: '#c9a2ff' }), m, { tilt: .14, z: .09 }); add(g, ball, plain('#ffc21f', { roughness: .4 }), 0, 0, .16).scale.set(.15, .15, .13); whorl(g, 7, ball, plain('#ffe27a'), { r: .15, z: .24, s: .038 }); },
+  5: g => { const h = new THREE.Group(); h.position.y = -.12; g.add(h); const m = mat({ roughness: .34 }), B = petal({ w: .36, l: 1.12, cup: .06, t: .06, wide: .85, a: '#8c2003', b: '#f56a14', curl: -.35 }), F = petal({ w: .42, l: 1.1, cup: -.1, t: .08, wide: .9, a: '#c23405', b: '#ff8a26', curl: -.55, crease: .3 });
+    for (const [x, r, z, q] of [[-.13, .3, -.14, B], [.13, -.3, -.14, B], [0, 0, -.2, B], [-.24, .2, .06, F], [.24, -.2, .06, F], [0, 0, .26, F]]) { const o = add(h, q, m, x, -.18, z); o.rotation.z = r; } add(h, ball, m.clone(), 0, 0, 0).scale.set(.4, .27, .32); h.children.at(-1).material.vertexColors = false; h.children.at(-1).material.color.set('#c93c0b');
+    const s = plain('#3f9a4d'); tube([[0, -.2, 0], [.02, -.5, 0], [0, -.86, 0]], .065, s, h); const lf = petal({ w: .19, l: .82, cup: .2, t: .05, a: '#1d6b38', b: '#7ccc6c', curl: .5 }), lm = mat(); for (const q of [-1, 1]) { const o = add(h, lf, lm, 0, -.84, .05); o.rotation.z = q * -.82; } },
+  r: g => { const L = Array.from({ length: 12 }, (_, i) => petal({ w: .21, l: .97, cup: .1, t: .07, wide: .7, a: '#ffffff', b: '#' + C(0).setHSL(i / 12, .95, .42).getHexString() })), m = mat({ roughness: .16, clearcoat: 1, }); L.forEach((q, i) => { const a = new THREE.Group(); a.rotation.z = i / 12 * PI * 2; g.add(a); add(a, q, m, 0, 0, i % 2 * .05).rotation.x = .08; }); whorl(g, 12, petal({ w: .13, l: .55, cup: .24, t: .05, a: '#ffe9b0', b: '#ffffff' }), m, { tilt: .2, off: .5, z: .1 }); add(g, ball, plain('#ffd35c', { metalness: .6, roughness: .18 }), 0, 0, .2).scale.set(.2, .2, .17); },
+  s2: g => rock(g, 0), s1: g => rock(g, 1),
+  soil: g => { const geo = new RoundedBoxGeometry(2.02, 2.02, .5, 5, .16), m = plain('#9b6a3f', { roughness: .95, clearcoat: 0 }), dk = plain('#3a2110', { roughness: 1, clearcoat: 0 }); add(g, geo, m, 0, 0, -.55); for (const [pts, r] of [[[[-1, .3], [-.45, .42], [-.2, .02], [.3, .2], [1, -.02]], .036], [[[-.2, .02], [-.34, -.45], [-.62, -1]], .03], [[[.3, .2], [.28, .62], [.5, 1]], .03], [[[.1, .12], [.35, -.4], [.8, -.55], [.95, -.95]], .028], [[[-.45, .42], [-.6, .75], [-.5, 1]], .024]]) tube(pts.map(([x, y]) => [x * .98, y * .98, -.29]), r, dk, g).scale.z = 1;
+    let q = 3; const R = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const s = .03 + R() * .055; add(g, ball, plain(R() < .5 ? '#b98554' : '#7b5130', { roughness: 1, clearcoat: 0 }), R() * 1.8 - .9, R() * 1.8 - .9, -.29).scale.set(s, s * .8, s * .6); } },
+  h: g => { const m = plain('#ffd66b', { metalness: .75, roughness: .2 }); for (const s of [-1, 1]) { const o = add(g, new THREE.ConeGeometry(.2, .3, 4, 1), m, s * .98, 0, .5); o.rotation.z = -s * PI / 2; o.scale.z = .7; add(g, new THREE.CapsuleGeometry(.05, .2, 6, 12), m, s * .74, 0, .5).rotation.z = PI / 2; } },
+  b: g => { const m = plain('#ffd66b', { metalness: .75, roughness: .18 }); add(g, new THREE.TorusGeometry(1.02, .055, 14, 60), m, 0, 0, .1); whorl(g, 8, ball, plain('#fff3c8', { emissive: '#ffb52e', emissiveIntensity: .7 }), { r: 1.02, z: .14, s: .1 }); },
+};
+function rock(g, broken) {
+  const f = (x, y, z) => 1 + .07 * sin(x * 3.1 + 1) * cos(y * 2.7) + .05 * sin(z * 5 + x * 4) + .028 * sin(y * 9 + x * 7), geo = new THREE.IcosahedronGeometry(1, 5), p = geo.attributes.position; const S = [.92, .78, .62];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = f(x, y, z); p.setXYZ(i, x * k * S[0], y * k * S[1], z * k * S[2]); } geo.computeVertexNormals(); add(g, geo, plain('#8f9a97', { roughness: .85, clearcoat: .08, flatShading: true }));
+  const at = (x, y, e = 1) => { const z = sqrt(Math.max(.02, 1 - x * x - y * y)), k = f(x, y, z) * e; return [x * k * S[0], y * k * S[1], z * k * S[2]]; };
+  if (broken) { const d = plain('#20282a', { roughness: 1, clearcoat: 0 }); for (const [L, r] of [[[[-.1, .95], [.06, .6], [-.1, .3], [.12, 0], [0, -.35], [.14, -.9]], .045], [[[-.1, .3], [-.42, .18], [-.62, -.12], [-.92, -.2]], .034], [[[.12, 0], [.45, .16], [.6, .45], [.86, .42]], .034], [[[0, -.35], [-.3, -.55], [-.42, -.85]], .026]]) tube(L.map(([x, y]) => at(x, y)), r, d, g); }
+  else { const m = plain('#5f9a45', { roughness: 1, clearcoat: 0 }), n = plain('#84bb58', { roughness: 1, clearcoat: 0 }); let q = 5; const R = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const x = R() * 1.3 - .65, y = .52 + R() * .4 - x * x * .35, s = .07 + R() * .07; if (x * x + y * y < .96) add(g, ball, i % 3 ? m : n, ...at(x, y, .99)).scale.set(s, s * .8, s * .7); } }
+}
+let kit;
+/* ყველა ნაწილი ერთ ფურცელზე: სტრიქონი სახეობაა, სვეტი კუთხე */
+export function atlas(R, env, px) {
+  if (!kit) {
+    const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .36; s.add(new THREE.HemisphereLight('#ffffff', '#40504a', .55)); const d = new THREE.DirectionalLight('#fff1d6', 2.7); d.position.set(-2.6, 4.2, 5); d.castShadow = true; d.shadow.mapSize.set(512, 512); Object.assign(d.shadow.camera, { left: -1.5, right: 1.5, top: 1.5, bottom: -1.5, near: 1, far: 12 }); d.shadow.radius = 3; d.shadow.normalBias = .02; s.add(d); const r = new THREE.DirectionalLight('#bfe0ff', .7); r.position.set(3, -2, 3); s.add(r);
+    const cam = new THREE.PerspectiveCamera(22, 1, .1, 30); cam.position.set(0, .55, 6.05); cam.lookAt(0, 0, 0); kit = { s, cam, L: ROWS.map(k => { const g = new THREE.Group(); MAKE[k](g); g.visible = false; s.add(g); return g; }) };
+  }
+  const { s, cam, L } = kit, { width: w0 } = R.domElement, auto = R.shadowMap.autoUpdate, al = R.getClearAlpha(), pr = R.getPixelRatio();
+  R.setPixelRatio(1); R.setSize(px * FRAMES, px * L.length, false); R.setClearAlpha(0); R.clear(); R.autoClear = false; R.shadowMap.autoUpdate = true; R.setScissorTest(true);
+  L.forEach((g, j) => { const still = ['soil', 'h', 'b'].includes(ROWS[j]); g.visible = true; for (let i = 0; i < (still ? 1 : FRAMES); i++) { const a = i / FRAMES * PI * 2; if (still) g.rotation.set(ROWS[j] === 'soil' ? -.09 : 0, 0, 0); else if (ROWS[j] === 'r') g.rotation.set(-.12, .22 * sin(a), 0); else g.rotation.set(-.12 + .1 * sin(a * 2), .62 * sin(a), .1 * sin(a)); const y = (L.length - 1 - j) * px; R.setViewport(i * px, y, px, px); R.setScissor(i * px, y, px, px); R.render(s, cam); } g.visible = false; });
+  const c = document.createElement('canvas'); c.width = px * FRAMES; c.height = px * L.length; c.getContext('2d').drawImage(R.domElement, 0, 0);
+  R.setScissorTest(false); R.autoClear = true; R.shadowMap.autoUpdate = auto; R.setClearAlpha(al); R.setPixelRatio(pr); return c;
+}

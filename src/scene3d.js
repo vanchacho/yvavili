@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OUTLINE, grow, string, FRAMES3, CURTAIN, curtainGeo } from './window.js';
 import { pals } from './pals.js';
+import { atlas } from './gems.js';
 import { santaTex, FRAMES } from './santa.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { KINDS } from '../docs/lines.js';
@@ -100,7 +101,7 @@ function leafGeo(len, wid, bend, cup, pointy = .8, sx = 8, sy = 14) {
 function heartShape() { const s = new THREE.Shape(); s.moveTo(0, -.5); s.bezierCurveTo(-.9, .05, -.5, .65, 0, .25); s.bezierCurveTo(.5, .65, .9, .05, 0, -.5); return s; }
 function starShape() { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .24 : .52, a = PI / 2 + i * PI / 5; s[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } return s; }
 
-export function createScene(canvas, { calm = false } = {}) {
+export function createScene(canvas, { onEdge, calm = false } = {}) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   R.setPixelRatio(min(devicePixelRatio || 1, 2));
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
@@ -330,6 +331,7 @@ export function createScene(canvas, { calm = false } = {}) {
   const setFace = m => { for (const k in FACES) FACES[k].visible = k === m; facePop = 1; };
   const go = (name, dur) => { if (amp) act = { name, dur, t: 0 }; };
   const self = {
+    bare() { for (const c of body.children) if (!Object.values(PLANTS).includes(c)) c.visible = false; for (const c of root.children) if (c !== body) c.visible = false; },
     empty() { for (const k in PLANTS) PLANTS[k].visible = false; mark.visible = blob.visible = false; },
     root, go, at: pos, droop: () => cur.droop, hold() { holdDroop = 1.5; }, pick() { cur.sqV = -5 * (amp || .3); go('hop', .7); }, goal(x, y) { goalP.set(x, y, 0); },
     grab() { cur.yawG = cur.yaw; }, turn(dx) { cur.yawG += dx * .012; }, drop() { if (cur.yaw > PI || cur.yaw < -PI) cur.yaw = Math.atan2(sin(cur.yaw), cos(cur.yaw)); },
@@ -523,18 +525,22 @@ export function createScene(canvas, { calm = false } = {}) {
     /* ნაწილაკები */
     parts = parts.filter(q => { q.t += dt; const u = q.t / q.life; if (u >= 1) { S.remove(q.o); if (flat2(q.type)) q.o.material.dispose(); return false; } if (q.type === 'conf') { q.v.y -= 5.5 * dt; q.v.x *= exp(-dt); q.o.rotation.set(q.t * q.spin * 2, q.t * 3, q.t * q.spin); } else if (!flat2(q.type)) { q.v.multiplyScalar(exp(-dt * .9)); q.o.rotation.set(0, sin(q.t * 3) * .5, sin(q.t * q.spin) * .3); } else { q.o.material.opacity = sin(u * PI); q.o.position.x += sin(q.t * 3) * dt * .15; } q.o.position.addScaledVector(q.v, dt); q.o.scale.setScalar(max(.001, q.size * min(1, u * 7, (1 - u) * 4))); return true; });
 
-    const ck = first ? 1 : 1 - exp(-dt * 6); cur.bot += (botGoal - cur.bot) * ck; cur.top += (topGoal - cur.top) * ck; camera(); R.render(S, cam); first = false;
+    const ck = first ? 1 : 1 - exp(-dt * 6); cur.bot += (botGoal - cur.bot) * ck; cur.top += (topGoal - cur.top) * ck; camera(); R.render(S, cam); first = false; if (onEdge && !(edgeN++ % 24)) readEdge();
   }
 
+  // კედლის ნამდვილი ფერი ეკრანის ზედა კიდეზე: ტელეფონის ზედა ზოლი იმავე ფერში იღებება
+  let edgeN = 0, edgeWas = ''; const readEdge = () => { const g = R.getContext(), w = g.drawingBufferWidth, b = new Uint8Array(w * 4); g.readPixels(0, g.drawingBufferHeight - 1, w, 1, g.RGBA, g.UNSIGNED_BYTE, b); const s = [0, 0, 0]; for (let i = 0; i < b.length; i += 4) for (let k = 0; k < 3; k++) s[k] += b[i + k]; const c = `rgb(${s.map(v => Math.round(v / w))})`; if (c !== edgeWas) onEdge(edgeWas = c); };
   /* ---------- შეხება ---------- */
   const point = e => { const r = canvas.getBoundingClientRect(); lookG.x = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); lookG.y = clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1); };
   function near(e) { // რომელ მცენარესთან არის თითი
     const r = canvas.getBoundingClientRect(); let b = 0, bd = 1e9;
     pots.forEach((p, i) => { const v = tmp.set(p.at.x, p.at.y + 1.7, 0).project(cam), d = Math.hypot(((v.x + 1) / 2 * r.width + r.left - e.clientX) * 1.5, (1 - v.y) / 2 * r.height + r.top - e.clientY); if (d < bd) { bd = d; b = i; } }); return b;
   }
+  // თითი ზუსტად ქოთანზეა: მაშინ ქოთანი ტრიალებს, სხვაგან კი კამერა მიდის გვერდზე
+  function onPot(e, p) { const r = canvas.getBoundingClientRect(), px = (x, y) => { const v = tmp.set(x, y, .6).project(cam); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; }, [a, t] = px(p.at.x - 1.08, p.at.y + 1.6), [b, l] = px(p.at.x + 1.08, p.at.y - .1); return e.clientX > a && e.clientX < b && e.clientY > t && e.clientY < l; }
   function bind(el) {
     let moved = 0;
-    el.addEventListener('pointerdown', e => { if (hit(e)) { moved = 0; return; } const p = pots[near(e)]; if (!p) return; drag = { x: e.clientX, p: panMax() ? null : p, t: e.timeStamp }; panV = 0; moved = 0; drag.p?.grab(); point(e); try { el.setPointerCapture(e.pointerId); } catch {} });
+    el.addEventListener('pointerdown', e => { if (hit(e)) { moved = 0; return; } const p = pots[near(e)]; if (!p) return; drag = { x: e.clientX, p: panMax() && !onPot(e, p) ? null : p, t: e.timeStamp }; panV = 0; moved = 0; drag.p?.grab(); point(e); try { el.setPointerCapture(e.pointerId); } catch {} });
     el.addEventListener('pointermove', e => { point(e); if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; moved += Math.abs(dx); if (moved > 8) { if (drag.p) drag.p.turn(dx); else { const m = panMax(), s = Math.max(1, e.timeStamp - drag.t) / 1000; panG = clamp(panG - dx * unit, -m - .5, m + .5); panV += (clamp(-dx * unit / s, -26, 26) - panV) * .4; } } drag.t = e.timeStamp; });
     const up = e => { if (drag) { drag.p?.drop(); if (!drag.p && e.timeStamp - drag.t > 90) panV = 0; } drag = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('click', e => { if (moved > 8) { e.stopImmediatePropagation(); moved = 0; } }, true);
@@ -558,9 +564,17 @@ export function createScene(canvas, { calm = false } = {}) {
     R.shadowMap.needsUpdate = true;
     R.setClearAlpha(bg); R.setPixelRatio(pr); layout(); frame(0, T); return cv;
   }
+  const restore = () => { R.shadowMap.needsUpdate = true; layout(); frame(0, T); };
+  function gems(px) { const c = atlas(R, S.environment, px); restore(); return c; }
+  /* ბაღის ფონისთვის: მცენარეები ქოთნის გარეშე */
+  function flora(kinds, N) {
+    if (!TS) thumb('kind', 'leafy', {}); const { s, cam: c } = TS, out = {}, pr = R.getPixelRatio(), al = R.getClearAlpha(); R.setPixelRatio(1); R.setSize(N, N, false); R.setClearAlpha(0); c.position.set(0, 3.3, 9.6); c.lookAt(0, 3.05, 0);
+    for (const k of kinds) { const p = makePot(); p.set({ kind: k, mood: 'happy', droop: 0 }); p.frame(0, 2, false, -1); p.bare(); s.add(p.root); R.render(s, c); s.remove(p.root); const cv = document.createElement('canvas'); cv.width = cv.height = N; cv.getContext('2d').drawImage(canvas, 0, 0); out[k] = cv; }
+    R.setClearAlpha(al); R.setPixelRatio(pr); restore(); return out;
+  }
   const loop = ms => { raf = requestAnimationFrame(loop); const dt = min(.05, (ms - last) / 1000 || .016); last = ms; T += dt; frame(dt, T); };
   layout(); new ResizeObserver(layout).observe(canvas);
-  return { dance(f) { beat = f; }, photo: () => new Promise(r => { frame(0, T); canvas.toBlob(r, 'image/png'); }), set, thumb, near, touch, poke, water, cheer, nope, bind, info: R.info,
+  return { dance(f) { beat = f; }, photo: () => new Promise(r => { frame(0, T); canvas.toBlob(r, 'image/png'); }), set, thumb, gems, flora, near, touch, poke, water, cheer, nope, bind, info: R.info,
     inset(top, bottom) { topGoal = top; botGoal = bottom; },
     start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }, stop() { cancelAnimationFrame(raf); raf = 0; },
     step(s) { for (let i = 0; i < s * 30; i++) { T += 1 / 30; frame(1 / 30, T); } } };

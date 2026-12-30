@@ -1,5 +1,5 @@
 // გვერდი ყოველთვის ქსელიდან მოდის, ამიტომ აპი გახსნისთანავე ახალია. ფაილები ვერსიით (?v=N) ინახება და უინტერნეტოდაც მუშაობს
-const C = 'yvavili-app', V = ['style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'tour.js', 'care.js', 'calendar.js', 'sync.js', 'match.js', 'play.js', 'scene3d.js'], REST = ['font.woff2', 'icon-192.png', 'plants.webp', 'manifest.webmanifest'];
+const C = 'yvavili-app', V = ['style.css', 'app.js', 'lines.js', 'quiz.js', 'questions.js', 'shop.js', 'map.js', 'music.js', 'tour.js', 'care.js', 'calendar.js', 'sync.js', 'match.js', 'garden.js', 'play.js', 'scene3d.js'], REST = ['font.woff2', 'icon-192.png', 'plants.webp', 'gems.webp', 'flora.webp', 'manifest.webmanifest'];
 const HOME = new URL('./', location).href, abs = u => new URL(u, HOME).href, fresh = u => fetch(u, { cache: 'reload' }).then(r => { if (!r.ok) throw Error(u); return r; });
 // ახალი ვერსია სრულად ჩაიწერება და მხოლოდ მერე ცვლის ძველს
 let job; const store = (html, v) => job ||= (async () => {
