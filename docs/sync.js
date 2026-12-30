@@ -1,13 +1,14 @@
 // შედეგი, მცენარეები და ნაყიდი ნივთები სერვერზე ინახება მოწყობილობის კოდით. კოდის ჩაწერა ყველაფერს აბრუნებს
 import { KINDS } from './lines.js';
 
-const KEYS = ['plants', 'sel', 'leaves', 'best', 'got', 'gifts', 'own', 'suns', 'wall', 'wallc', 'fx', 'win', 'frame', 'curtain', 'pet', 'decor'];
+const KEYS = ['plants', 'sel', 'leaves', 'best', 'got', 'gifts', 'own', 'suns', 'wall', 'wallc', 'fx', 'win', 'frame', 'curtain', 'pet', 'decor', 'm3'];
 const J = (s, d) => { try { return JSON.parse(s) ?? d; } catch { return d; } };
 const id = v => typeof v === 'string' && /^[\w-]{1,24}$/.test(v), num = v => Number.isSafeInteger(v) && v >= 0;
 const OK = {
-  plants: v => { const p = J(v, 0); return Array.isArray(p) && p.length > 0 && p.length <= 6 && p.every(x => x && Object.hasOwn(KINDS, x.kind) && Object.values(x).every(v => typeof v === 'string' && /^[#\w-]{1,24}$/.test(v))); },
+  plants: v => { const p = J(v, 0); return Array.isArray(p) && p.length > 0 && p.length <= 15 && p.every(x => x && Object.hasOwn(KINDS, x.kind) && Object.values(x).every(v => typeof v === 'string' && /^[#\w-]{1,24}$/.test(v))); },
   sel: v => num(J(v)), leaves: v => num(J(v)),
   best: v => { const a = J(v, 0); return Array.isArray(a) && a.length <= 100 && a.every(x => x === null || num(x)); },
+  m3: v => { const a = J(v, 0); return Array.isArray(a) && a.length <= 100 && a.every(x => x === null || num(x) && x <= 3); },
   got: v => { const o = J(v, 0); return !!o && typeof o === 'object' && Object.values(o).every(num); },
   gifts: v => { const a = J(v, 0); return Array.isArray(a) && a.every(num); }, own: v => { const a = J(v, 0); return Array.isArray(a) && a.every(id); },
   suns: v => { const s = J(v, 0); return !!s && num(s.n) && num(s.t); }, wallc: v => /^#[0-9a-f]{3,8}$/i.test(v),
@@ -20,7 +21,7 @@ const MIX = {
   got: (b, m, t) => { const x = J(m, {}), y = J(t, {}); for (const k in x) y[k] = (y[k] || 0) | x[k]; return JSON.stringify(y); },
   gifts: (b, m, t) => JSON.stringify([...new Set([...J(t, []), ...J(m, [])])]),
 };
-MIX.own = MIX.gifts;
+MIX.own = MIX.gifts; MIX.m3 = MIX.best;
 // b: ბოლოს შენახული, m: ამ ტელეფონის, t: სერვერის. ვისაც შეუცვლია, ის რჩება; ორივეს თუ, ერთდება
 export function merge(b, m, t) {
   const r = {};

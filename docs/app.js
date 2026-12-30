@@ -7,6 +7,7 @@ import { createTour } from './tour.js';
 import { CARE, LIGHT, PET } from './care.js';
 import { createCalendar, events, span } from './calendar.js';
 import { createSync } from './sync.js';
+import { createPlay, ART, STONE, SOIL, uri } from './play.js';
 
 const $ = id => document.getElementById(id);
 const NET = 'კავშირი ვერ დამყარდა. სცადე თავიდან.';
@@ -82,14 +83,14 @@ const load3d = import('./scene3d.js').then(m => {
   three = m.createScene($('gl'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches });
   $('shopBtn').hidden = false; three.bind($('plantBtn')); if (st) { render(); fit(); } run();
 }).catch(e => { console.error(e); $('gl').hidden = true; $('scene').removeAttribute('hidden'); });
-const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden ? three.start() : three.stop(); };
+const run = () => { if (three) document.body.dataset.screen === 'home' && !document.hidden && $('map').hidden && $('match').hidden ? three.start() : three.stop(); };
 const fit = () => { const p = $('shop').open ? $('shop') : quiz ? $('quiz') : $('panel'); if (p.id === 'panel' && p.offsetHeight) $('home').style.setProperty('--pb', innerHeight - p.offsetTop + 'px'); if (three && p.offsetHeight) three.inset(document.querySelector('.talk').getBoundingClientRect().bottom + 6, innerHeight - p.offsetTop + 4); };
 addEventListener('resize', fit); new ResizeObserver(fit).observe($('panel')); new ResizeObserver(fit).observe($('quiz'));
 document.addEventListener('visibilitychange', run);
 
 /* ---------- სერვერი ---------- */
 /* dev: სენსორის მდგომარეობა, ყველა მცენარისთვის საერთო. plants: მცენარეები თავისი სახეობით, ქოთნით, ფორმით და სკინით. st: არჩეული */
-const MAX = 6, get = (k, d) => JSON.parse(localStorage[k] || d);
+const MAX = 15, get = (k, d) => JSON.parse(localStorage[k] || d);
 let dev = get('dev', 'null'), plants = get('plants', '[]'), sel = Math.min(Number(localStorage.sel || 0), Math.max(0, plants.length - 1)), moved = false;
 if (!dev && localStorage.plant) { // ძველ ვერსიაში ერთი მცენარე იყო
   const { name, kind, ...d } = get('plant'); dev = d; plants = [{ kind, pot: localStorage.pot, skin: localStorage.skin }]; moved = true;
@@ -155,7 +156,7 @@ function mood() {
 }
 const FACES = { sleepThirsty: 'sleep', waiting: 'ok', offline: 'thirsty' };
 const festive = () => { const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 15) || (m === 0 && n <= 14); };
-const speak = t => { line = t; const b = $('bubble'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
+const speak = t => { line = t; const b = $('bubble'); b.textContent = t; b.classList.remove('pop', 'gone'); void b.offsetWidth; b.classList.add('pop'); clearTimeout(speak.t); if (!quiz) speak.t = setTimeout(() => { if (!quiz) b.classList.add('gone'); }, 6500); };
 function say(m) {
   let l = linesFor(m, st.kind, plants.length > 1);
   if (m === 'ok') {
@@ -183,8 +184,7 @@ function render() {
   g.style.setProperty('--droop', droop);
   const pot = POTBASE[st.pot] || st.pot || KINDS[st.kind].pot;
   for (const [k, v] of [['--p1', pot], ['--p2', `color-mix(in srgb,${pot},#000 15%)`]]) pot ? g.style.setProperty(k, v) : g.style.removeProperty(k);
-  body.toggleAttribute('data-dry', dry()); $('quizBtn').classList.toggle('locked', dry()); $('lock').toggleAttribute('hidden', !dry()); purse();
-  $('evSub').textContent = dry() ? 'ჯერ მომრწყე' : '';
+  body.toggleAttribute('data-dry', dry()); $('quizBtn').disabled = $('matchBtn').disabled = dry(); $('gWait').hidden = !dry(); purse();
   { const c = localStorage.wallc; if (c && !dry()) body.style.setProperty('--wall', t === 'night' ? `color-mix(in srgb,${c} 38%,#101a40)` : c); else body.style.removeProperty('--wall'); }
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).getPropertyValue('--wall').trim();
   if (dry() && !$('map').hidden) closeMap();
@@ -193,7 +193,7 @@ function render() {
   $('title').textContent = label(plants, sel);
   const soil = st.moisture === null ? '' : dry() ? 'dry' : st.moisture > WET ? 'wet' : 'ok';
   for (const s of $('soil').children) s.dataset.s === soil ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current');
-  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : dry() ? 'მოსარწყავია ' + (now() - drySince() < H ? 'ახლახან' : span(now() - drySince())) : st.watered ? 'მოირწყა ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
+  $('last').textContent = lostNet ? 'ინტერნეტი არ არის. ბოლო მონაცემს ვაჩვენებ.' : dry() ? 'მოსარწყავია ' + (now() - drySince() < H ? 'ახლა' : span(now() - drySince())) : st.watered ? 'მოირწყა ' + ago(st.watered) : st.seen ? 'გაიზომა: ' + ago(st.seen) : '';
   $('bellBtn').hidden = !('Notification' in window) || Notification.permission !== 'default';
   if (m !== shown && !quiz) { say(m); shown = m; }
 }
@@ -214,7 +214,7 @@ if (SERVER) { setInterval(() => { if (st && dev.code !== 'TEST' && document.body
 function home() { sun(); show('home'); shown = ''; render(); fit(); refresh(); syncPush(); }
 function reset() { plants = []; dev = null; sel = 0; save(); localStorage.removeItem('synced'); shown = ''; forceNight = null; delete document.body.dataset.time; first(); }
 setInterval(refresh, 15e3);
-setInterval(() => { if (st && document.body.dataset.screen === 'home' && !document.hidden && !quiz) say(mood()); }, 25e3);
+setInterval(() => { if (st && document.body.dataset.screen === 'home' && !document.hidden && !quiz && $('match').hidden) say(mood()); }, 25e3);
 document.addEventListener('visibilitychange', refresh);
 
 /* ---------- შეტყობინებები ---------- */
@@ -294,13 +294,13 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const quiet = () => { playing = null; music.stop(); three?.dance(null); $('music').setAttribute('aria-pressed', false); };
 $('music').onclick = async () => {
   if (playing) return quiet();
-  if (dry() && !night()) { three?.nope(); return speak(SAY.noDance[0]); }
-  const me = playing = { night: night() }; $('music').setAttribute('aria-pressed', true);
+  if (dry() && !night()) { $('sheet').close(); three?.nope(); return speak(SAY.noDance[0]); }
+  const me = playing = { night: night() }; $('sheet').close(); $('music').setAttribute('aria-pressed', true);
   try { const beat = await music.play(me.night); if (playing !== me) return; three?.dance(beat); speak(pick(me.night ? SAY.lull : SAY.dance, line)); } catch (e) { console.error(e); quiet(); }
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && playing) quiet(); });
 $('photo').onclick = async () => {
-  if (!three) return;
+  if (!three) return; $('sheet').close();
   const blob = await three.photo(), h = $('home'); h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); setTimeout(() => h.classList.remove('flash'), 500);
   if (!night()) speak(pick(SAY.photo, line));
   const f = new File([blob], 'mcenare.png', { type: 'image/png' });
@@ -317,12 +317,12 @@ const MAXSUN = 20;
 function sun(spend = 0) {
   const t = Date.now(), s = load('suns', 'null') || { n: MAXSUN, t }; if (s.t > t) s.t = t;
   const k = Math.floor((t - s.t) / H); s.n = Math.min(MAXSUN, s.n + k); s.t += k * H; if (s.n >= MAXSUN) s.t = t;
-  s.n = localStorage.trial ? MAXSUN : Math.max(0, s.n - spend); localStorage.suns = JSON.stringify(s); $('sunN').textContent = $('sunN2').textContent = s.n;
+  s.n = localStorage.trial ? MAXSUN : Math.max(0, s.n - spend); localStorage.suns = JSON.stringify(s); $('sunN2').textContent = s.n;
   return { n: s.n, wait: s.t + H - t };
 }
 const clock = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let tipT; const tip = t => { $('tip').textContent = t; $('tip').hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { $('tip').hidden = true; }, 3500); };
-$('suns').onclick = $('suns2').onclick = () => { const s = sun(); tip(s.n >= MAXSUN ? 'მზეები სავსეა. თითო პასუხი 1 მზეს ხარჯავს.' : `შემდეგი მზე ${clock(s.wait)}-ში მოვა`); };
+$('suns2').onclick = () => { const s = sun(); tip(s.n >= MAXSUN ? 'მზეები სავსეა. თითო პასუხი 1 მზეს ხარჯავს.' : `შემდეგი მზე ${clock(s.wait)}-ში მოვა`); };
 setInterval(() => { const s = sun(); if (!quiz?.empty) return; if (s.n) { quiz.empty = false; ask(); } else $('wait').textContent = clock(s.wait); }, 1000);
 
 /* ქოთანი, ფორმა და სკინი არჩეული მცენარისაა, კედელი და პეპლები საერთოა */
@@ -340,17 +340,19 @@ function giveGift(g, then) {
   $('gift').showModal();
 }
 const nextLevel = () => { const best = load('best', '[]'); for (const need of [PASS, () => 5]) for (let i = 0; i < 100; i++) if ((best[i] || 0) < need(i)) return i; return Math.floor(Math.random() * 100); };
-const map = createMap($('land'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, onPick: l => startQuiz(l) });
+const map = createMap($('land'), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, onPick: l => road === 'match' ? startMatch(l) : startQuiz(l) });
+let road = 'quiz'; // რომელი თამაშის გზაა გახსნილი
 const thirsty = () => { if (!dry()) return false; if (quiz) closeQuiz(); if (!$('map').hidden) closeMap(); three?.nope(); shown = mood(); speak(pick(SAY.locked, line)); return true; };
 function openMap(from) {
-  if (thirsty()) return;
+  if (thirsty()) return; road = 'quiz'; $('suns2').hidden = false;
   const g = three && GIFTS.find(g => won(g) && !load('gifts', '[]').includes(g[0]));
   if (g) { if (quiz) closeQuiz(); if (!$('map').hidden) closeMap(); return giveGift(g, use => { if (use) { speak(pick(SAY.gift, line)); three.cheer(true); setTimeout(() => openMap(from), 2600); } else openMap(from); }); }
   if (quiz) closeQuiz(); if (playing) quiet();
-  const hero = three ? `<image x="-9" y="48" width="338" height="338" href="${three.thumb('kind', st.kind, { pot: st.pot, shape: st.shape, skin: st.skin }).toDataURL()}"/>` : plant(st.kind, 'happy');
+  const hero = heroArt();
   $('map').hidden = false; run(); purse(); map.show({ best: load('best', '[]'), cur: nextLevel(), from, hero, pass: PASS, night: night(), gifts: three ? GIFTS.map(g => g[0]) : [] });
 }
-function closeMap() { map.stop(); $('map').hidden = true; $('land').replaceChildren(); run(); $('quizBtn').focus({ preventScroll: true }); }
+const heroArt = () => three ? `<image x="-9" y="48" width="338" height="338" href="${three.thumb('kind', st.kind, { pot: st.pot, shape: st.shape, skin: st.skin }).toDataURL()}"/>` : plant(st.kind, 'happy');
+function closeMap() { map.stop(); $('map').hidden = true; $('land').replaceChildren(); run(); $('playBtn').focus({ preventScroll: true }); }
 $('mapX').onclick = closeMap;
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('map').hidden && !$('shop').open) closeMap(); });
 async function startQuiz(level) {
@@ -405,10 +407,49 @@ function endQuiz() {
   $('qNext').textContent = pass ? 'გზის გაგრძელება' : 'თავიდან ვცადო'; $('qAgain').hidden = !pass || Math.max(good, was) === 5;
   speak(SAY.end[good === 5 ? 2 : good >= min ? 1 : 0]); render(); if (good >= min) three?.cheer(true);
 }
-$('quizBtn').onclick = () => openMap();
+$('playBtn').onclick = () => { if (quiz) return; $('mSub').textContent = 'ლეველი ' + (matchNext() + 1); $('evSub').textContent = 'ლეველი ' + (nextLevel() + 1); $('games').showModal(); };
+$('games').onclick = e => { if (e.target === $('games')) $('games').close(); };
+$('quizBtn').onclick = () => { $('games').close(); openMap(); };
+
+/* ---------- ყვავილობანა ---------- */
+$('gPic').innerHTML = [0, 1, 4, 2].map(i => `<img src="${uri(ART[i])}" alt="">`).join('');
+const m3 = () => load('m3', '[]'), matchNext = () => { const b = m3(); for (let i = 0; i < 100; i++) if (!b[i]) return i; return 99; };
+let play = null, mLevel = 0, moreUsed = 0;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function openRoad(from) {
+  if (thirsty()) return; road = 'match'; $('suns2').hidden = true; purse();
+  $('map').hidden = false; run(); map.show({ best: m3().map(s => s ? s + 2 : 0), cur: matchNext(), from, hero: heroArt(), pass: () => 3, night: night() });
+}
+function aims(left, moves, soil, stones) {
+  $('mMoves').textContent = moves; $('mMoves').classList.toggle('few', moves <= 5);
+  if (left) aims.left = left; const L = Object.entries(aims.left).map(([k, n]) => [uri(ART[k]), n]), dirt = soil.reduce((a, b) => a + b, 0);
+  if (dirt || aims.soil) { aims.soil = 1; L.push([uri(SOIL), dirt]); } if (stones || aims.stone) { aims.stone = 1; L.push([uri(STONE[1]), stones]); }
+  while ($('aim').children.length < L.length) { const d = document.createElement('span'); d.innerHTML = '<img alt=""><b></b>'; $('aim').append(d); }
+  L.forEach(([src, n], i) => { const d = $('aim').children[i], [im, b] = d.children, t = n > 0 ? String(n) : '✓'; if (im.src !== src) im.src = src; if (b.textContent !== t) { b.textContent = t; d.classList.toggle('ok', n <= 0); d.classList.remove('hit'); void d.offsetWidth; d.classList.add('hit'); } });
+}
+async function startMatch(level) {
+  if (thirsty()) return; if (!$('map').hidden) closeMap(); if (playing) quiet();
+  mLevel = level; moreUsed = 0; aims.soil = aims.stone = 0; $('aim').replaceChildren(); $('mEnd').hidden = true; $('match').hidden = false; run(); $('mLvl').textContent = 'ლეველი ' + (level + 1); $('mute').setAttribute('aria-pressed', localStorage.mute !== '1');
+  play ||= createPlay($('board'), { calm, on: { goals: aims, end: matchEnd } }); await play.start(level);
+}
+function matchEnd({ won, stars }) {
+  const b = m3(), was = b[mLevel] || 0; let gain = 0;
+  if (won) { gain = (was ? 0 : 5) + Math.max(0, stars - was) * 2; if (stars > was) { for (let i = 0; i < mLevel; i++) b[i] ??= 0; b[mLevel] = stars; localStorage.m3 = JSON.stringify(b); } if (gain) earn(gain); }
+  $('mStars').innerHTML = won ? [1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= stars ? 'on' : ''}" style="--i:${i}"><path d="M12 2l3 6.700 7.300.8-5.400 4.900 1.500 7.200L12 18l-6.400 3.600 1.500-7.200L1.700 9.500 9 8.700Z"/></svg>`).join('') : '';
+  $('mT').textContent = won ? 'ლეველი გავლილია' : 'სვლები დამთავრდა'; $('mWon').innerHTML = gain ? leafIcon + '<b>+' + gain + '</b>' : ''; $('mWon').hidden = !gain;
+  $('mGo').textContent = won ? 'შემდეგი' : 'თავიდან'; $('mGo').onclick = () => won && mLevel < 99 ? (closeMatch(), openRoad(mLevel)) : startMatch(mLevel);
+  const can = !won && !moreUsed; $('mAlt').hidden = won ? stars === 3 : !can; $('mAlt').innerHTML = won ? 'თავიდან' : `+5 სვლა ${leafIcon}15`; $('mAlt').disabled = can && Number(localStorage.leaves || 0) < 15;
+  $('mAlt').onclick = won ? () => startMatch(mLevel) : () => { if (Number(localStorage.leaves || 0) < 15) return; earn(-15); moreUsed = 1; $('mEnd').hidden = true; play.more(5); };
+  $('mEnd').hidden = false; $('mT').focus({ preventScroll: true });
+}
+function closeMatch() { play?.stop(); $('match').hidden = true; $('mEnd').hidden = true; run(); }
+const leaveMatch = () => { if (play?.touched && !confirm('გახვიდე? ლეველი თავიდან დაიწყება.')) return; const l = mLevel; closeMatch(); openRoad(Math.min(l, matchNext())); };
+$('matchX').onclick = $('mBack').onclick = leaveMatch;
+$('mute').onclick = () => { localStorage.mute = localStorage.mute === '1' ? '0' : '1'; $('mute').setAttribute('aria-pressed', localStorage.mute !== '1'); };
+$('matchBtn').onclick = () => { $('games').close(); openRoad(); };
 $('qNext').onclick = () => { if (quiz.empty) return openMap(); if (quiz.n >= 5) return quiz.pass ? openMap(quiz.level) : startQuiz(quiz.level); quiz.n++; if (quiz.n < 5) ask(); else endQuiz(); };
 $('qAgain').onclick = () => startQuiz(quiz.level);
-function closeQuiz() { quiz = null; $('quiz').hidden = true; $('panel').hidden = false; shown = ''; render(); $('quizBtn').focus({ preventScroll: true }); }
+function closeQuiz() { quiz = null; $('quiz').hidden = true; $('panel').hidden = false; shown = ''; render(); $('playBtn').focus({ preventScroll: true }); }
 $('quizX').onclick = () => openMap();
 
 /* ---------- მაღაზია ---------- */
@@ -440,7 +481,7 @@ function goods() {
       render(); goods(); $('goods').querySelector(`[data-id=${id}]`).focus({ preventScroll: true });
     };
     // მთელი ბარათი იჭირება, არა მარტო ღილაკი
-    c.onclick = e => { if (e.target.closest('button') || on) return; if (b.disabled) return tip('ფოთლები არ გყოფნის. ითამაშე ქვიზი!'); b.click(); };
+    c.onclick = e => { if (e.target.closest('button') || on) return; if (b.disabled) return tip('ფოთლები არ გყოფნის. ითამაშე და დააგროვე.'); b.click(); };
     c.append(thumbOf(slot, id), n, b); return c;
   };
   const got = GIFTS.filter(g => load('gifts', '[]').includes(g[0])).map(([, slot, id, name]) => card(slot, id, name, 0, true)), next = GIFTS[got.length];
@@ -500,10 +541,10 @@ const test = async m => { $('sheet').close(); try { update(await post('/api/demo
 $('tDry').onclick = () => { forceNight = false; test(4); };
 $('tWater').onclick = () => { forceNight = false; test(st.moisture > 60 ? 100 : 74); };
 // სატესტო რეჟიმი: ყველაფერი გახსნილია, ნამდვილი შედეგი კი შენახული რჩება
-const KEPT = ['best', 'gifts', 'own', 'leaves', 'suns', 'got', 'mid'];
+const KEPT = ['best', 'gifts', 'own', 'leaves', 'suns', 'got', 'mid', 'm3'];
 function unlock() {
   localStorage.trial ||= JSON.stringify(Object.fromEntries(KEPT.map(k => [k, localStorage[k]])));
-  localStorage.best = JSON.stringify([...Array(99).fill(5), 0]); localStorage.gifts = JSON.stringify(GIFTS.map(g => g[0])); localStorage.own = JSON.stringify(SHOP.flatMap(q => q.items.map(x => x[0]))); localStorage.leaves = 9999; localStorage.removeItem('mid');
+  localStorage.best = JSON.stringify([...Array(99).fill(5), 0]); localStorage.gifts = JSON.stringify(GIFTS.map(g => g[0])); localStorage.own = JSON.stringify(SHOP.flatMap(q => q.items.map(x => x[0]))); localStorage.leaves = 9999; localStorage.m3 = JSON.stringify([...Array(99).fill(1), 0]); localStorage.removeItem('mid');
   sun(); purse(); render();
 }
 $('tAll').onclick = () => {
@@ -523,12 +564,13 @@ $('leave').onclick = async () => {
   try { const r = await navigator.serviceWorker.getRegistration(), s = await r?.pushManager.getSubscription(); if (s) { await post('/api/leave', { code, endpoint: s.endpoint }); await s.unsubscribe(); } } catch (x) { console.error(x); }
 };
 
+if (localStorage.trial && !localStorage.m3) localStorage.m3 = JSON.stringify([...Array(99).fill(1), 0]); // საცდელი რეჟიმი ახალ თამაშსაც ხსნის
 for (const k of ['seen', 'score', 'wear', 'left', 'right']) localStorage.removeItem(k);
 // ახალი ვერსია თავისით ყენდება: გახსნისას და ფონიდან დაბრუნებისას საიტს ვეკითხებით. მონაცემები რჩება
 const VER = new URL(import.meta.url).searchParams.get('v'); let next_ = null, away = 0;
 const setup = () => ['many', 'meet', 'pair'].includes(document.body.dataset.screen);
 const swap = force => {
-  if (!next_ || quiz && !quiz.empty && quiz.n < 5 || setup()) return;
+  if (!next_ || quiz && !quiz.empty && quiz.n < 5 || play?.active || setup()) return;
   if (!force && (playing || !$('map').hidden || document.querySelector('dialog[open]'))) return;
   const k = 'up' + next_, n = Number(sessionStorage[k] || 0); if (n >= 3) return; sessionStorage[k] = n + 1; location.reload();
 };

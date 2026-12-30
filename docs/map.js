@@ -84,9 +84,9 @@ function critters(H, top, night) {
   for (let i = -1; i <= top + 2; i++) {
     seed = 104729 * (i + 5) % 2147483647; rnd(); rnd(); const b = floor(max(0, i) / 10) % LANDS.length, y = H - FOOT - i * STEP;
     const q = glade(i, H), w = WALKERS[b], animal = w[(i + 10) % w.length];
-    if (q) add('', q.x, q.y, 'walk', { snail: 34, caterpillar: 26, ladybug: 16, hedgehog: 13 }[animal] || 8, WALK[animal]);
+    if (q && i % 2 === 0) add('', q.x, q.y, 'walk', { snail: 34, caterpillar: 26, ladybug: 16, hedgehog: 13 }[animal] || 8, WALK[animal]);
     if (night) { for (let k = 0; k < 3; k++) add(' lit', 40 + rnd() * 310, y + rnd() * 90, k % 2 ? 'roam1' : 'roam2', 13 + rnd() * 8, '<span class="glow" style="display:block"></span>', .7 + rnd() * .4); continue; }
-    const f = FLYERS[b], n = i % 3 ? 1 : 2; for (let k = 0; k < n; k++) { const id = f[floor(rnd() * f.length)]; add('', 70 + rnd() * 250, y + rnd() * 80, id === 'bee' ? 'bee' : id === 'dragon' ? 'dash' : k + i & 1 ? 'roam1' : 'roam2', id === 'bee' ? 7 + rnd() * 3 : 10 + rnd() * 6, FLY[id]); }
+    const f = FLYERS[b], n = i % 2; for (let k = 0; k < n; k++) { const id = f[floor(rnd() * f.length)]; add('', 70 + rnd() * 250, y + rnd() * 80, id === 'bee' ? 'bee' : id === 'dragon' ? 'dash' : k + i & 1 ? 'roam1' : 'roam2', id === 'bee' ? 7 + rnd() * 3 : 10 + rnd() * 6, FLY[id]); }
     if (i % 5 === 2) add('', -20, y, 'cross', 17 + rnd() * 6, BIRD);
   }
   return out.join('');
@@ -115,6 +115,8 @@ const star = on => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2
 
 export const present = `<svg class="gb" viewBox="0 0 88 96" aria-hidden="true"><rect x="10" y="40" width="68" height="50" rx="8" fill="#f0457a"/><rect x="10" y="40" width="68" height="10" fill="#c92c5e"/><rect x="4" y="26" width="80" height="20" rx="7" fill="#ff6b97"/><path d="M36 26h16v64H36Z" fill="#ffd23f"/><path d="M44 26C30 28 14 22 20 11S40 10 44 26ZM44 26C58 28 74 22 68 11S48 10 44 26Z" fill="#ffd23f" stroke="#e7a80f" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
+// რუკის ფერები უფრო მშვიდია: გაჯერება იკლებს
+const soft = h => { const n = parseInt(h.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], g = c[0] * .3 + c[1] * .59 + c[2] * .11; return '#' + c.map(v => Math.round((g + (v - g) * .56) * .95).toString(16).padStart(2, '0')).join(''); };
 /* el: გადასახვევი ეკრანი; hero: მცენარის ნახატი; onPick(ლეველი) */
 export function createMap(el, { onPick, calm }) {
   let raf = 0; const eye = new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle('on', e.isIntersecting)), { root: el, rootMargin: '160px' });
@@ -135,8 +137,9 @@ export function createMap(el, { onPick, calm }) {
         nodes += `<button class="node ${state}" data-l="${i}" style="left:${roadX(i).toFixed(1)}px;top:${y(i)}px" aria-label="ლეველი ${i + 1}${state === 'lock' ? ', დაკეტილია' : s ? `, ${s} ვარსკვლავი` : ''}"${state === 'lock' ? ' aria-disabled="true"' : ''}><b>${i + 1}</b>${s ? `<span>${star(1)}${star(s > 1)}${star(s > 2)}</span>` : ''}</button>`;
         if (gifts.includes(i + 1) && !s) { const left = roadX(i) > CX; nodes += `<span class="present" style="left:${(roadX(i) + (left ? -78 : 36)).toFixed(0)}px;top:${y(i) - 34}px">${present}</span>`; }
       }
-      el.innerHTML = `<div class="land" style="height:${H}px"><svg class="ground" width="390" height="${H}" viewBox="0 0 390 ${H}" aria-hidden="true">${defs}<defs><linearGradient id="mg" x2="0" y2="1">${stops}</linearGradient></defs><rect x="${-side - 40}" y="-700" width="${470 + side * 2}" height="${H + 1400}" fill="url(#mg)"/>
-${paint('#1d5a35', 62, 'opacity=".18" transform="translate(0 7)"')}${paint('#c98f55', 58)}${paint('#f3d199', 48)}${paint('#fff3d6', 5, 'stroke-dasharray="1 17" opacity=".9"')}${petals}${garden(H, side, cur)}</svg>${nodes}${critters(H, top, night)}<svg class="me" viewBox="40 60 240 310" aria-hidden="true">${hero}</svg><svg class="fog" width="390" height="240" viewBox="0 0 390 240" aria-hidden="true">${clouds(side)}</svg></div>`;
+      const calmDown = s => s.replace(/#[0-9a-f]{6}\b/gi, soft);
+      el.innerHTML = `<div class="land" style="height:${H}px"><svg class="ground" width="390" height="${H}" viewBox="0 0 390 ${H}" aria-hidden="true">${calmDown(defs)}<defs><linearGradient id="mg" x2="0" y2="1">${calmDown(stops)}</linearGradient></defs><rect x="${-side - 40}" y="-700" width="${470 + side * 2}" height="${H + 1400}" fill="url(#mg)"/>
+${paint('#2b4a35', 62, 'opacity=".18" transform="translate(0 7)"')}${paint('#9c8562', 58)}${paint('#e3d3b1', 50)}${paint('#fff3d6', 5, 'stroke-dasharray="1 17" opacity=".9"')}${petals}${garden(H, side, cur)}</svg>${nodes}${calmDown(critters(H, top, night))}<svg class="me" viewBox="40 60 240 310" aria-hidden="true">${hero}</svg><svg class="fog" width="390" height="240" viewBox="0 0 390 240" aria-hidden="true">${clouds(side)}</svg></div>`;
       eye.disconnect(); el.querySelectorAll('.bug').forEach(b => eye.observe(b));
       const me = el.querySelector('.me'), stand = (t, hop = 0) => { me.style.transform = `translate(${(roadX(t) - 34).toFixed(1)}px,${(y(t) - 112 - hop).toFixed(1)}px)`; }, look = t => { el.scrollTop = y(t) - el.clientHeight * .6; };
       el.querySelectorAll('.node').forEach(b => { b.onclick = () => { if (b.classList.contains('lock')) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } onPick(Number(b.dataset.l)); }; });
