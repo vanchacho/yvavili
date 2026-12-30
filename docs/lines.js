@@ -150,7 +150,7 @@ export const LINES = {
 };
 const CACTUS = { thirsty: ['კაქტუსი კი ვარ, მაგრამ მეც მწყურია!', 'უდაბნოშიც წვიმს ხანდახან. მომრწყავ?'], happy: ['ჩაგეხუტებოდი, მაგრამ მიჩხვლეტია.'], ok: ['ახლოს მოდი! ოღონდ ძალიან ახლოს არა.'] };
 // რამდენიმე მცენარე ერთ სენსორზე: ყველა ერთად წყურდება
-export const GROUP = 'ყვავილები', TITLE = 'Your Garden'; // TITLE: შეტყობინების სათაური
+export const GROUP = 'ყვავილები', TITLE = 'გნო'; // TITLE: შეტყობინების სათაური
 const ALL = { thirsty: ['ყველას გვწყურია. მოსარწყავები ვართ!', 'წყალი, გთხოვ! ყველას გვეყოს.'], happy: ['მადლობა, რომ ყველა მოგვრწყე!', 'ყველამ დავლიეთ. რა გემრიელი იყო!'] };
 export const linesFor = (mood, kind, many) => many && ALL[mood] ? ALL[mood] : kind === 'cactus' && CACTUS[mood]
   ? [...CACTUS[mood], ...LINES[mood].filter(l => !/ფოთ/.test(l))] : LINES[mood];

@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
 });
 const notify = d => self.registration.showNotification(d.title, { body: d.body, icon: 'icon-192.png', tag: 'garden', renotify: true });
 self.addEventListener('push', e => {
-  let d = { title: 'Your Garden', body: '' }; try { d = e.data.json(); } catch {}
+  let d = { title: 'გნო', body: '' }; try { d = e.data.json(); } catch {}
   e.waitUntil(notify(d));
 });
 // სატესტო რეჟიმი სერვერის გარეშე
