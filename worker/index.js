@@ -20,9 +20,11 @@ const okMoist = m => typeof m === 'number' && m >= 0 && m <= 100;
 const get = (db, code) => db.prepare('SELECT * FROM devices WHERE code = ?').bind(code).first();
 const view = d => ({ code: d.code, name: d.name, kind: d.kind, moisture: d.moisture, seen: d.seen, watered: d.watered, demo: !!d.demo, now: Date.now() });
 
-const history = async (db, code) => (await db.prepare('SELECT t, e FROM log WHERE code = ? ORDER BY t DESC LIMIT 400').bind(code).all()).results.reverse().map(r => [r.t, r.e]);
+const history = async (db, code, n = 400) => (await db.prepare('SELECT t, e FROM log WHERE code = ? ORDER BY t DESC LIMIT ?').bind(code, n).all()).results.reverse().map(r => [r.t, r.e]);
 const saved = (db, code) => db.prepare('SELECT rev, data FROM saves WHERE code = ?').bind(code).first();
-const full = async (db, d) => ({ ...view(d), rev: await db.prepare('SELECT rev FROM saves WHERE code = ?').bind(d.code).first('rev') || 0, log: await history(db, d.code) });
+// last: ბოლო ჩანაწერი, რაც ტელეფონს უკვე აქვს. თუ ახალი არაფერია, ისტორია აღარ იგზავნება
+const fresh = async (db, code, last) => Number.isSafeInteger(last) && await db.prepare('SELECT t FROM log WHERE code = ? ORDER BY t DESC LIMIT 1').bind(code).first('t') === last ? undefined : history(db, code);
+const full = async (db, d, last) => ({ ...view(d), rev: await db.prepare('SELECT rev FROM saves WHERE code = ?').bind(d.code).first('rev') || 0, log: await fresh(db, d.code, last) });
 async function keys(db) {
   const q = () => db.prepare("SELECT v FROM meta WHERE k = 'vapid'").first('v');
   let v = await q();
@@ -38,7 +40,7 @@ async function create(db, code, secret, demo) {
 async function reading(db, d, m) {
   const now = Date.now(), wet = d.moisture !== null && m - d.moisture >= 15, reset = wet || m >= KINDS[d.kind].dry + 10 || (d.demo && m < KINDS[d.kind].dry);
   await db.prepare('UPDATE devices SET moisture = ?, seen = ?, off_push = 0, watered = ?, thanks = ?, dry_push = ? WHERE code = ?').bind(m, now, wet ? now : d.watered, wet ? now : 0, reset ? 0 : d.dry_push, d.code).run();
-  for (const [t, e] of events(await history(db, d.code), d.moisture, m, now, KINDS[d.kind].dry)) await db.prepare('INSERT OR IGNORE INTO log VALUES (?, ?, ?)').bind(d.code, t, e).run();
+  for (const [t, e] of events(await history(db, d.code, 20), d.moisture, m, now, KINDS[d.kind].dry)) await db.prepare('INSERT OR IGNORE INTO log VALUES (?, ?, ?)').bind(d.code, t, e).run();
 }
 
 // ღამით ჩუმადაა, გამოშრობას დღეში ერთხელ ახსენებს
@@ -93,7 +95,7 @@ async function api(req, env, ctx, path) {
     await reading(db, d, Math.round(b.moisture)); ctx.waitUntil(check(db, code)); return json(200);
   }
   if (!d) return json(404);
-  if (path === '/api/state') return json(200, await full(db, d));
+  if (path === '/api/state') return json(200, await full(db, d, b.last));
   if (path === '/api/load') { const s = await saved(db, code); return json(200, s ? { rev: s.rev, data: JSON.parse(s.data) } : {}); }
   // თამაშის შედეგი და ბაღი. rev იცავს, რომ ერთმა ტელეფონმა მეორისას არ გადააწეროს
   if (path === '/api/save') {
@@ -128,6 +130,15 @@ async function api(req, env, ctx, path) {
   return json(404);
 }
 
+const DAILY = '17 1 * * *'; // იგივე წერია wrangler.jsonc-ში
+async function clean(db, now) {
+  await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();
+  await db.prepare('DELETE FROM log WHERE t < ? OR code NOT IN (SELECT code FROM devices)').bind(now - 400 * DAY).run();
+  await db.prepare('DELETE FROM chat WHERE day < ?').bind(new Date(now - 2 * DAY).toISOString().slice(0, 10)).run();
+  await db.prepare('DELETE FROM saves WHERE code NOT IN (SELECT code FROM devices)').run();
+  await db.prepare('DELETE FROM subs WHERE code NOT IN (SELECT code FROM devices)').run();
+}
+
 export default {
   async fetch(req, env, ctx) {
     const path = new URL(req.url).pathname;
@@ -137,16 +148,12 @@ export default {
     for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
     return r;
   },
-  // ყოველ 5 წუთში: დილით გადადებული შეტყობინებები, ყოველდღიური შეხსენება და გაჩუმებული მოწყობილობები
-  async scheduled(_, env) {
+  // ყოველ 5 წუთში: დილით გადადებული შეტყობინებები, ყოველდღიური შეხსენება და გაჩუმებული მოწყობილობები. დღეში ერთხელ: ძველი ჩანაწერების წაშლა
+  async scheduled(e, env) {
     const now = Date.now(), db = env.DB;
+    if (e.cron === DAILY) return clean(db, now);
     const { results } = await db.prepare(`SELECT DISTINCT d.* FROM devices d JOIN subs s ON s.code = d.code WHERE d.thanks > 0 OR (d.demo = 0 AND d.off_push = 0 AND d.seen < ?) OR (d.dry_push < ? AND d.moisture < 40) ORDER BY RANDOM() LIMIT 500`).bind(now - OFFLINE, now - DAY).all();
     for (const d of results.filter(due).slice(0, 8)) await check(db, d.code);
     await db.prepare('UPDATE devices SET thanks = 0 WHERE thanks > 0 AND thanks < ?').bind(now - HOUR).run();
-    await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();
-    await db.prepare('DELETE FROM log WHERE t < ? OR code NOT IN (SELECT code FROM devices)').bind(now - 400 * DAY).run();
-    await db.prepare('DELETE FROM chat WHERE day < ?').bind(new Date(now - 2 * DAY).toISOString().slice(0, 10)).run();
-    await db.prepare('DELETE FROM saves WHERE code NOT IN (SELECT code FROM devices)').run();
-    await db.prepare('DELETE FROM subs WHERE code NOT IN (SELECT code FROM devices)').run();
   },
 };

@@ -208,11 +208,11 @@ function render() {
 }
 let rainT;
 function rain() { three?.water(); document.body.classList.add('watering'); clearTimeout(rainT); rainT = setTimeout(() => document.body.classList.remove('watering'), 3200); }
-function update(s) { const w = dev.watered || 0; keep(s); if (s.watered > w && !night()) rain(); render(); if ($('cal').open) cal.draw(); }
+function update(s) { const w = dev.watered || 0; if (!s.log && s.code === dev.code) s.log = dev.log; keep(s); if (s.watered > w && !night()) rain(); render(); if ($('cal').open) cal.draw(); }
 async function refresh() {
   if (!st || document.hidden || document.body.dataset.screen !== 'home') return;
   if (SERVER && dev.code === 'TEST') try { keep(await post('/api/demo', {})); await tell(); } catch { return; } // სატესტო ბაღი სერვერზე გადადის
-  try { const s = await post('/api/state', { code: dev.code }); lostNet = false; update(s); if (SERVER) await sync.run(s.rev); }
+  try { const s = await post('/api/state', { code: dev.code, last: dev.log?.at(-1)?.[0] }); lostNet = false; update(s); if (SERVER) await sync.run(s.rev); }
   catch { lostNet = true; render(); } // უცნობი კოდიც: მცენარეები მხოლოდ მომხმარებლის ხელით იშლება
   if (st?.demo && !localStorage.tried) { localStorage.tried = 1; unlock(); if (dry()) test(74); } // სატესტო ბაღში ყველაფერი თავიდანვე ღიაა
 }
