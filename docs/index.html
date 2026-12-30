@@ -10,8 +10,8 @@
 <link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="plants.webp" as="image">
 <!-- ვერსია ყველგან ერთად იცვლება (აქ და sw.js-ში), რომ ძველი და ახალი ფაილები არ აირიოს -->
-<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=34","./quiz.js":"./quiz.js?v=34","./questions.js":"./questions.js?v=34","./shop.js":"./shop.js?v=34","./map.js":"./map.js?v=34","./music.js":"./music.js?v=34","./care.js":"./care.js?v=34","./calendar.js":"./calendar.js?v=34","./garden.js":"./garden.js?v=34","./match.js":"./match.js?v=34","./play.js":"./play.js?v=34","./sync.js":"./sync.js?v=34","./tour.js":"./tour.js?v=34","./scene3d.js":"./scene3d.js?v=34"}}</script>
-<link rel="stylesheet" href="style.css?v=34">
+<script type="importmap">{"imports":{"./lines.js":"./lines.js?v=35","./quiz.js":"./quiz.js?v=35","./questions.js":"./questions.js?v=35","./shop.js":"./shop.js?v=35","./map.js":"./map.js?v=35","./music.js":"./music.js?v=35","./chat.js":"./chat.js?v=35","./care.js":"./care.js?v=35","./calendar.js":"./calendar.js?v=35","./garden.js":"./garden.js?v=35","./match.js":"./match.js?v=35","./play.js":"./play.js?v=35","./sync.js":"./sync.js?v=35","./tour.js":"./tour.js?v=35","./scene3d.js":"./scene3d.js?v=35"}}</script>
+<link rel="stylesheet" href="style.css?v=35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="გნო">
 <meta name="theme-color" content="#bfe3ea">
@@ -98,6 +98,7 @@
   <div class="panel" id="panel">
     <div class="state"><div class="drops" id="soil" role="group" aria-label="მიწა"><span data-s="dry"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-dry"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-dry)"><path class="fl" d="M0 43q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M18 32v.1M30 32v.1" stroke-width="5"/><path d="M20.500 41q3.500-4 7 0"/></g></svg><b>მშრალი</b></span><span data-s="ok"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-ok"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-ok)"><path class="fl" d="M0 27q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M18 32v.1M30 32v.1" stroke-width="5"/><path d="M20 37.500q4 4.500 8 0"/></g></svg><b>ნორმალური</b></span><span data-s="wet"><svg viewBox="0 0 48 52" aria-hidden="true"><clipPath id="c-wet"><path d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/></clipPath><path class="bk" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><g clip-path="url(#c-wet)"><path class="fl" d="M0 9q6-4 12 0t12 0 12 0 12 0 12 0 12 0V54H0Z"/></g><path class="ln" d="M24 3C32 14 41 21.500 41 32a17 17 0 0 1-34 0C7 21.500 16 14 24 3Z"/><path class="hi" d="M14 31c0-4 2-7 4.500-10"/><g class="fc"><path d="M15.500 32.500q2.500-3.500 5 0M27.500 32.500q2.500-3.500 5 0"/><path d="M19.500 37q4.500 6.500 9 0Z"/></g></svg><b>სველი</b></span></div><p id="last"></p><button id="music" aria-label="მუსიკა და ცეკვა" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg></button></div>
     <button class="btn" id="bellBtn" hidden>შეტყობინებების ჩართვა</button>
+    <button id="talkBtn"><span>დაელაპარაკე ყვავილებს</span><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11.500h-9L6.500 20v-3.500H4Z"/><path d="M8 10.800v.1M12 10.800v.1M16 10.800v.1" stroke-width="2.600"/></svg></i></button>
     <nav class="nav">
       <button id="careBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c0-6 0-9 0-12M12 14c-5 0-8-3-8-8 5 0 8 3 8 8ZM12 11c0-4 3-7 8-7 0 5-3 7-8 7Z"/></svg>მოვლა</button>
       <button id="calBtn"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800v4M16 2.800v4"/></svg>კალენდარი</button>
@@ -162,6 +163,7 @@
 </div></dialog>
 
 <dialog id="care" aria-labelledby="careT"><div class="shop"><div class="chips" id="chips3"></div><div id="careIn"></div><button class="btn" id="careX">მზადაა</button></div></dialog>
+<dialog id="chat" aria-label="საუბარი ყვავილებთან"><div class="cTop"><div class="cWho"></div><h2>საუბარი</h2><button class="x" type="button" aria-label="დახურვა"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div><div class="cLog" aria-live="polite" tabindex="-1" autofocus></div><div class="chips cAsk"></div><form><input type="text" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="შეტყობინება"><button class="cSend" aria-label="გაგზავნა"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></dialog>
 <dialog id="cal" aria-labelledby="calT"><div class="shop"><h2 id="calT">მორწყვის კალენდარი</h2><div id="calIn"></div><button class="btn" id="calX">მზადაა</button></div></dialog>
 
 <dialog id="shop" aria-label="მაღაზია">
@@ -176,6 +178,6 @@
   <div class="two" id="giftB" hidden><button class="btn alt" id="giftNo">მერე</button><button class="btn" id="giftOk">გამოყენება</button></div></div>
 </dialog>
 
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=35"></script>
 </body>
 </html>

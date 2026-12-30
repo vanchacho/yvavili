@@ -92,6 +92,8 @@ export const KINDS = Object.fromEntries(Object.entries({
   straw: ['მარწყვი', 3, 38, '#ece4d6'],
   other: ['სხვა მცენარე', 4, 30, '#8f83aa'],
 }).map(([k, [type, cat, dry, pot]]) => [k, { type, cat, dry, pot }]));
+// სხვა სახელები, ძებნისა და საუბრისთვის
+export const ALSO = { basil: 'ბაზილიკი', chloro: 'ხლოროფიტუმი', spath: 'ქალის ბედნიერება', anth: 'კაცის ბედნიერება', viol: 'ია იისფერი', schl: 'შობის კაქტუსი შლუმბერგერა', poin: 'შობის ვარსკვლავი', orchid: 'ფალენოფსისი', cala: 'მარანტა', jade: 'ფულის ხე ტოლსტიანკა', zamio: 'დოლარის ხე', snake: 'დედამთილის ენა', geran: 'პელარგონია', pothos: 'ეპიპრემნუმი', hibis: 'ჩინური ვარდი', mandar: 'ციტრუსი', lemon: 'ციტრუსი', flower: 'ზიზილა', sene: 'მარგალიტის ძაფი', cyperus: 'პაპირუსი', alocasia: 'კოლოკაზია', leafy: 'კალადიუმი', amar: 'ჰიპეასტრუმი', chili: 'ცხარე', hoya: 'ცვილის სურო' };
 export const WET = 88;
 export const isNight = h => h >= 22 || h < 8;
 

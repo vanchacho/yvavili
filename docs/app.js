@@ -1,10 +1,11 @@
-import { KINDS, CATS, GROUP, TITLE, WET, isNight, linesFor, pick } from './lines.js';
+import { ALSO, KINDS, CATS, GROUP, TITLE, WET, isNight, linesFor, pick } from './lines.js';
 import { SAY, POTS } from './quiz.js';
 import { SHOP, TABS, POTBASE, GIFTS } from './shop.js';
 import { createMap, present } from './map.js';
 import * as music from './music.js';
 import { createTour } from './tour.js';
 import { CARE, LIGHT, PET } from './care.js';
+import { createChat } from './chat.js';
 import { createCalendar, events, span } from './calendar.js';
 import { createSync } from './sync.js';
 import { createPlay, ART, STONE, SOIL, uri } from './play.js';
@@ -62,7 +63,6 @@ document.querySelectorAll('[data-hero]').forEach(s => s.innerHTML = plant(s.data
 // სახეობის სურათი: ყველა ერთ ფაილშია, 10 სვეტად
 const ORDER = Object.keys(KINDS), pic = k => { const i = ORDER.indexOf(k); return `<i class="pic" style="--x:${i % 10};--y:${Math.floor(i / 10)}"></i>`; };
 const label = (list, i) => { const k = list[i].kind, n = list.slice(0, i).filter(p => p.kind === k).length, t = k === 'other' ? 'მცენარე' : KINDS[k].type.replace(/ \(.*/, ''); return n ? `${t} ${n + 1}` : t; };
-const ALSO = { chloro: 'ხლოროფიტუმი', spath: 'ქალის ბედნიერება', anth: 'კაცის ბედნიერება', viol: 'ია იისფერი', schl: 'შობის კაქტუსი შლუმბერგერა', poin: 'შობის ვარსკვლავი', orchid: 'ფალენოფსისი', cala: 'მარანტა', jade: 'ფულის ხე ტოლსტიანკა', zamio: 'დოლარის ხე', snake: 'დედამთილის ენა', geran: 'პელარგონია', pothos: 'ეპიპრემნუმი', hibis: 'ჩინური ვარდი', mandar: 'ციტრუსი', lemon: 'ციტრუსი', flower: 'ზიზილა', sene: 'მარგალიტის ძაფი', cyperus: 'პაპირუსი', alocasia: 'კოლოკაზია', leafy: 'კალადიუმი', amar: 'ჰიპეასტრუმი', chili: 'ცხარე', hoya: 'ცვილის სურო' };
 document.querySelectorAll('[data-kinds]').forEach(f => {
   f.innerHTML = CATS.map((c, i) => `<div class="cat">${c ? `<h3>${c}</h3>` : ''}${ORDER.filter(k => KINDS[k].cat === i).map(k => `<label data-find="${KINDS[k].type} ${ALSO[k] || ''}"><input type="radio" name="${f.dataset.kinds}" value="${k}" aria-label="${KINDS[k].type}">${pic(k)}<span>${KINDS[k].type}</span></label>`).join('')}</div>`).join('') + '<p class="soft none" hidden>ასეთი ვერ ვიპოვე. აირჩიე „სხვა მცენარე“.</p>';
   f.previousElementSibling.querySelector('input').oninput = e => find(f, e.target.value);
@@ -516,6 +516,11 @@ function care() {
 }
 $('careBtn').onclick = () => { if (quiz) return; care(); $('care').showModal(); $('care').scrollTo(0, 0); };
 const cal = createCalendar($('calIn'), () => ({ log: history(), dry: dry(), since: drySince(), now: now() }));
+const chat = createChat($('chat'), {
+  data: () => ({ plants, sel, dry: !!st && st.moisture < limit(), name: i => label(plants, i), pic }),
+  send: b => SERVER ? post('/api/chat', { code: dev.code, ...b }) : Promise.reject(Object.assign(new Error('chat'), { status: 502 })),
+});
+$('talkBtn').onclick = () => { if (quiz || !st) return; chat.open(); };
 $('calBtn').onclick = () => { cal.open(); $('cal').showModal(); $('cal').scrollTo(0, 0); };
 for (const [d, x] of [['care', 'careX'], ['cal', 'calX']]) { $(x).onclick = () => $(d).close(); $(d).onclick = e => { if (e.target === $(d)) $(d).close(); }; }
 $('shopBtn').onclick = $('coins').onclick = $('coins2').onclick = () => { if (!three) return; if (!$('map').hidden) closeMap(); $('shop').showModal(); goods(); $('shopIn').scrollTo(0, 0); fit(); };

@@ -2,9 +2,11 @@
 // კოდსა და secret-ს ESP32 თვითონ ქმნის და ინახავს. პირველი გაზომვა მოწყობილობას არეგისტრირებს.
 import { KINDS, GROUP, TITLE, isNight, linesFor, pick } from '../docs/lines.js';
 import { events } from '../docs/calendar.js';
+import { answer, prompt, valid } from './chat.js';
 import { newKeys, send } from './push.js';
 
 const SITE = 'https://vanchacho.github.io';
+const PER = 80, ALL = 750; // პასუხი დღეში
 const HOUR = 3600e3, DAY = 24 * HOUR, OFFLINE = 26 * HOUR;
 const ABC = 'ACDEFGHJKLMNPQRTUVWXY34679';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -71,7 +73,7 @@ async function api(req, env, ctx, path) {
   const db = env.DB, json = (n, o = {}) => Response.json(o, { status: n, headers: { 'cache-control': 'no-store' } });
   if (path === '/api/key' && req.method === 'GET') return json(200, { key: (await keys(db)).pub });
   if (req.method !== 'POST') return json(405);
-  const raw = await req.text(); if (raw.length > (path === '/api/save' ? 16000 : 5000)) return json(413);
+  const raw = await req.text(); if (raw.length > (path === '/api/save' || path === '/api/chat' ? 16000 : 5000)) return json(413);
   let b; try { b = JSON.parse(raw); } catch { return json(400); }
   if (!b || typeof b !== 'object') return json(400);
 
@@ -105,6 +107,15 @@ async function api(req, env, ctx, path) {
     await db.prepare('UPDATE devices SET kind = ?, name = ?, tz = ? WHERE code = ?').bind(b.kind, String(b.name || '').trim().slice(0, 20), okTz(b.tz) ? b.tz : d.tz, code).run();
     return json(200, await full(db, await get(db, code)));
   }
+  // საუბარი: თითო მოწყობილობაზე დღეში PER, სულ ALL, რომ უფასო ლიმიტში დავრჩეთ
+  if (path === '/api/chat') {
+    if (!valid(b)) return json(400);
+    const day = new Date().toISOString().slice(0, 10), bump = (k, max) => db.prepare('INSERT INTO chat VALUES (?1, ?2, 1) ON CONFLICT (code, day) DO UPDATE SET n = n + 1 WHERE n < ?3').bind(k, day, max).run().then(r => r.meta.changes > 0);
+    if (!await bump(code, PER) || !await bump('*', ALL)) return json(429);
+    const tz = okTz(d.tz) ? d.tz : 'Asia/Tbilisi';
+    try { const t = await answer(env.AI, prompt(d, b, hour(tz), new Date().getMonth() + 1)); return t ? json(200, { t }) : json(502); }
+    catch (e) { console.log('ai', e.message); return json(/neuron|allocation|limit|4006|3036/i.test(e.message) ? 429 : 502); }
+  }
   if (path === '/api/subscribe') {
     if (!okSub(b.sub)) return json(400);
     await db.prepare('INSERT OR REPLACE INTO subs VALUES (?, ?, ?, ?)').bind(b.sub.endpoint, code, b.sub.keys.p256dh, b.sub.keys.auth).run(); return json(200);
@@ -134,6 +145,7 @@ export default {
     await db.prepare('UPDATE devices SET thanks = 0 WHERE thanks > 0 AND thanks < ?').bind(now - HOUR).run();
     await db.prepare('DELETE FROM devices WHERE demo = 1 AND seen < ?').bind(now - 30 * DAY).run();
     await db.prepare('DELETE FROM log WHERE t < ? OR code NOT IN (SELECT code FROM devices)').bind(now - 400 * DAY).run();
+    await db.prepare('DELETE FROM chat WHERE day < ?').bind(new Date(now - 2 * DAY).toISOString().slice(0, 10)).run();
     await db.prepare('DELETE FROM saves WHERE code NOT IN (SELECT code FROM devices)').run();
     await db.prepare('DELETE FROM subs WHERE code NOT IN (SELECT code FROM devices)').run();
   },
